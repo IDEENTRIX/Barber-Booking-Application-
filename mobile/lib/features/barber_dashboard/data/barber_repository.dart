@@ -1,0 +1,91 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../booking/data/booking_repository.dart';
+
+class BarberStripeStatus {
+  const BarberStripeStatus({
+    required this.onboardingStatus,
+    required this.chargesEnabled,
+    required this.payoutsEnabled,
+    required this.subscriptionPlanType,
+    required this.subscriptionActive,
+  });
+
+  final String onboardingStatus;
+  final bool chargesEnabled;
+  final bool payoutsEnabled;
+  final String subscriptionPlanType;
+  final bool subscriptionActive;
+
+  factory BarberStripeStatus.fromJson(Map<String, dynamic> json) => BarberStripeStatus(
+        onboardingStatus: (json['onboarding_status'] as String?) ?? 'not_started',
+        chargesEnabled: (json['charges_enabled'] as bool?) ?? false,
+        payoutsEnabled: (json['payouts_enabled'] as bool?) ?? false,
+        subscriptionPlanType: (json['subscription_plan_type'] as String?) ?? 'none',
+        subscriptionActive: (json['subscription_active'] as bool?) ?? false,
+      );
+}
+
+final barberRepositoryProvider = Provider<BarberRepository>(
+  (ref) => BarberRepository(ref.watch(apiClientProvider)),
+);
+
+class BarberRepository {
+  BarberRepository(this._api);
+
+  final ApiClient _api;
+
+  Future<List<BookingRecord>> fetchBookings({String? status}) async {
+    try {
+      final res = await _api.dio.get<Map<String, dynamic>>(
+        '/barber/bookings',
+        queryParameters: {if (status != null && status.isNotEmpty) 'status': status},
+      );
+      final list = res.data?['data'] as List<dynamic>? ?? [];
+      return list.map((e) => BookingRecord.fromJson(e as Map<String, dynamic>)).toList();
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
+  Future<BookingRecord> performBookingAction(String bookingRef, String action, {String? reason}) async {
+    try {
+      final res = await _api.dio.post<Map<String, dynamic>>(
+        '/barber/bookings/$bookingRef/$action',
+        data: action == 'cancel' && reason != null && reason.isNotEmpty
+            ? {'reason': reason}
+            : null,
+      );
+      return BookingRecord.fromJson(res.data!['data'] as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
+  Future<BarberStripeStatus> fetchStripeStatus() async {
+    try {
+      final res = await _api.dio.get<Map<String, dynamic>>('/barber/stripe/status');
+      return BarberStripeStatus.fromJson(res.data!);
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> fetchShop() async {
+    try {
+      final res = await _api.dio.get<Map<String, dynamic>>('/barber/shop');
+      return res.data!['data'] as Map<String, dynamic>;
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
+  Future<void> updateShop(Map<String, dynamic> payload) async {
+    try {
+      await _api.dio.patch<Map<String, dynamic>>('/barber/shop', data: payload);
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+}

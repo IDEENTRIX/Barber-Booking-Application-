@@ -1,0 +1,149 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/format/money_formatter.dart';
+import '../../../core/widgets/state_views.dart';
+import '../../barber_dashboard/data/barber_repository.dart';
+import '../../booking/data/booking_repository.dart';
+
+class BarberBookingsScreen extends ConsumerStatefulWidget {
+  const BarberBookingsScreen({super.key});
+
+  @override
+  ConsumerState<BarberBookingsScreen> createState() => _BarberBookingsScreenState();
+}
+
+class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
+  late Future<List<BookingRecord>> _bookingsFuture;
+  String? _banner;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  void _reload() {
+    setState(() {
+      _bookingsFuture = ref.read(barberRepositoryProvider).fetchBookings();
+    });
+  }
+
+  Future<void> _act(BookingRecord b, String action, String label) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('$label booking?'),
+        content: Text('Apply "$label" to ${b.bookingRef} (${b.serviceName})?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(label)),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await ref.read(barberRepositoryProvider).performBookingAction(b.bookingRef, action);
+      if (!mounted) return;
+      setState(() => _banner = 'Updated ${b.bookingRef} ($label).');
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Shop Bookings')),
+      body: Column(
+        children: [
+          if (_banner != null)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SuccessBanner(message: _banner!),
+            ),
+          Expanded(
+            child: FutureBuilder<List<BookingRecord>>(
+              future: _bookingsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const LoadingStateView(label: 'Loading bookings…');
+                }
+                if (snapshot.hasError) {
+                  return ErrorStateView(message: snapshot.error.toString(), onRetry: _reload);
+                }
+                final items = snapshot.data ?? [];
+                if (items.isEmpty) {
+                  return const EmptyStateView(
+                    icon: Icons.event_outlined,
+                    title: 'No bookings yet',
+                    message: 'New bookings will appear here automatically.',
+                  );
+                }
+
+                return RefreshIndicator(
+                  onRefresh: () async => _reload(),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: items.length,
+                    itemBuilder: (context, idx) {
+                      final b = items[idx];
+                      final isBooked = b.status == 'booked';
+                      final isActive = isBooked || b.status == 'confirmed';
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${b.serviceName} · ${b.bookingRef}', style: Theme.of(context).textTheme.titleMedium),
+                              const SizedBox(height: 4),
+                              Text('${b.localStartsAt} (${b.shopTimezone})'),
+                              Text(
+                                'Status: ${b.status} · Deposit: ${MoneyFormatter.format(b.depositMinor, b.currencyCode)} (${b.depositStatus})',
+                              ),
+                              if (isActive) ...[
+                                const SizedBox(height: 10),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    if (isBooked)
+                                      FilledButton.tonal(
+                                        onPressed: () => _act(b, 'confirm', 'Confirm'),
+                                        child: const Text('Confirm'),
+                                      ),
+                                    FilledButton.tonal(
+                                      onPressed: () => _act(b, 'complete', 'Complete'),
+                                      child: const Text('Complete'),
+                                    ),
+                                    OutlinedButton(
+                                      onPressed: () => _act(b, 'no-show', 'No-Show'),
+                                      child: const Text('No-Show'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => _act(b, 'cancel', 'Cancel'),
+                                      child: const Text('Cancel'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

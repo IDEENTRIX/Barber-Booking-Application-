@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Filament\Barber\Resources;
+
+use App\Enums\BookingStatus;
+use App\Filament\Barber\Resources\BookingResource\Pages;
+use App\Jobs\IssueDepositRefundJob;
+use App\Jobs\IssueDepositTransferJob;
+use App\Models\Booking;
+use App\Models\User;
+use App\Services\BookingNotificationService;
+use App\Services\BookingStateMachine;
+use App\Support\MoneyFormatter;
+use BackedEnum;
+use DateTimeZone;
+use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+
+class BookingResource extends Resource
+{
+    protected static ?string $model = Booking::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
+
+    protected static ?int $navigationSort = 1;
+
+    /**
+     * @return Builder<Booking>
+     */
+    public static function getEloquentQuery(): Builder
+    {
+        $query = Booking::query()->with(['chair', 'service']);
+        /** @var User|null $user */
+        $user = Auth::user();
+
+        if ($user === null) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isShopOwner()) {
+            $shop = $user->ownedShop()->first();
+
+            return $shop !== null
+                ? $query->where('shop_id', $shop->id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        $chairIds = $user->assignedChairs()->pluck('id');
+
+        return $query->whereIn('chair_id', $chairIds);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('booking_ref')->label('Ref')->searchable()->sortable(),
+                TextColumn::make('chair.display_name')->label('Chair')->sortable(),
+                TextColumn::make('service_name_snapshot')->label('Service'),
+                TextColumn::make('client_name_snapshot')->label('Client')->searchable(),
+                TextColumn::make('starts_at')
+                    ->label('When (Shop Local)')
+                    ->formatStateUsing(fn (Booking $record): string => $record->starts_at
+                        ->setTimezone(new DateTimeZone($record->shop_timezone_snapshot))
+                        ->format('M j, Y g:i A'))
+                    ->sortable(),
+                TextColumn::make('deposit_minor_snapshot')
+                    ->label('Deposit')
+                    ->formatStateUsing(fn (Booking $record): string => MoneyFormatter::format($record->deposit_minor_snapshot, $record->currency_code)),
+                TextColumn::make('status')->badge(),
+                TextColumn::make('deposit_status')->label('Deposit Status')->badge(),
+            ])
+            ->filters([
+                SelectFilter::make('status')->options(
+                    collect(BookingStatus::cases())->mapWithKeys(fn (BookingStatus $s): array => [$s->value => $s->value])->all()
+                ),
+            ])
+            ->defaultSort('starts_at', 'desc')
+            ->recordActions([
+                Action::make('confirm')
+                    ->label('Confirm')
+                    ->color('info')
+                    ->visible(fn (Booking $record): bool => $record->status === BookingStatus::Booked)
+                    ->action(function (Booking $record): void {
+                        /** @var User $actor */
+                        $actor = Auth::user();
+                        app(BookingStateMachine::class)->transition($record, BookingStatus::Confirmed, $actor->role->value, $actor);
+                        Notification::make()->title('Booking confirmed')->success()->send();
+                    }),
+                Action::make('complete')
+                    ->label('Complete')
+                    ->color('success')
+                    ->requiresConfirmation()
+                    ->visible(fn (Booking $record): bool => in_array($record->status, [BookingStatus::Booked, BookingStatus::Confirmed], true))
+                    ->action(function (Booking $record): void {
+                        /** @var User $actor */
+                        $actor = Auth::user();
+                        app(BookingStateMachine::class)->transition($record, BookingStatus::Completed, $actor->role->value, $actor);
+                        if ($record->deposit_minor_snapshot > 0) {
+                            IssueDepositTransferJob::dispatch($record->id, 'completed')->afterCommit();
+                        }
+                        Notification::make()->title('Marked completed; deposit transfer queued')->success()->send();
+                    }),
+                Action::make('no_show')
+                    ->label('No-Show')
+                    ->color('warning')
+                    ->requiresConfirmation()
+                    ->visible(fn (Booking $record): bool => in_array($record->status, [BookingStatus::Booked, BookingStatus::Confirmed], true))
+                    ->action(function (Booking $record): void {
+                        /** @var User $actor */
+                        $actor = Auth::user();
+                        app(BookingStateMachine::class)->transition($record, BookingStatus::NoShow, $actor->role->value, $actor);
+                        if ($record->deposit_minor_snapshot > 0) {
+                            IssueDepositTransferJob::dispatch($record->id, 'no_show')->afterCommit();
+                        }
+                        Notification::make()->title('Marked no-show; deposit kept and transfer queued')->warning()->send();
+                    }),
+                Action::make('cancel')
+                    ->label('Cancel')
+                    ->color('danger')
+                    ->schema([
+                        TextInput::make('reason')->label('Cancellation reason')->maxLength(255),
+                    ])
+                    ->visible(fn (Booking $record): bool => in_array($record->status, [BookingStatus::PendingPayment, BookingStatus::Booked, BookingStatus::Confirmed], true))
+                    ->action(function (Booking $record, array $data): void {
+                        /** @var User $actor */
+                        $actor = Auth::user();
+                        $reason = isset($data['reason']) ? (string) $data['reason'] : null;
+                        app(BookingStateMachine::class)->transition($record, BookingStatus::Cancelled, $actor->role->value, $actor, $reason);
+                        if ($record->deposit_minor_snapshot > 0) {
+                            IssueDepositRefundJob::dispatch($record->id, 'barber_cancel')->afterCommit();
+                        }
+                        app(BookingNotificationService::class)->scheduleBookingCancelled($record);
+                        Notification::make()->title('Booking cancelled; refund queued')->success()->send();
+                    }),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => Pages\ListBookings::route('/'),
+        ];
+    }
+}
