@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/widgets/fade_components.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../auth/presentation/sign_out_action.dart';
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -122,10 +124,11 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 onChanged: _busy ? null : _toggleSms,
               ),
               const SizedBox(height: 24),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => ref.read(authControllerProvider.notifier).logout(),
-                icon: const Icon(Icons.logout),
-                label: const Text('Sign out'),
+              FadeButton(
+                label: 'Sign out',
+                variant: FadeButtonVariant.secondary,
+                fullWidth: true,
+                onPressed: _busy ? null : () => confirmAndSignOut(context, ref),
               ),
               const SizedBox(height: 12),
               TextButton.icon(

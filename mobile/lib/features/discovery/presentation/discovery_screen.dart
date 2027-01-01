@@ -6,6 +6,7 @@ import '../../../core/format/money_formatter.dart';
 import '../../../core/theme/fade_tokens.dart';
 import '../../../core/widgets/fade_components.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../auth/presentation/sign_out_action.dart';
 import '../data/discovery_repository.dart';
 import '../models/shop_models.dart';
 
@@ -65,6 +66,12 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: () => context.push('/account'),
             icon: const Icon(Icons.person_outline),
+          ),
+          IconButton(
+            tooltip: 'Sign out',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            onPressed: () => confirmAndSignOut(context, ref),
+            icon: const Icon(Icons.logout),
           ),
         ],
       ),

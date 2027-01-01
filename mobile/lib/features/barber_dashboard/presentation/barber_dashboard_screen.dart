@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/format/money_formatter.dart';
+import '../../../core/widgets/fade_components.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../auth/presentation/sign_out_action.dart';
 import '../../booking/data/booking_repository.dart';
 import '../data/barber_repository.dart';
 
@@ -42,8 +44,15 @@ class _BarberDashboardScreenState extends ConsumerState<BarberDashboardScreen> {
           ),
           IconButton(
             tooltip: 'Account',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: () => context.push('/account'),
             icon: const Icon(Icons.person_outline),
+          ),
+          IconButton(
+            tooltip: 'Sign out',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            onPressed: () => confirmAndSignOut(context, ref),
+            icon: const Icon(Icons.logout),
           ),
         ],
       ),
@@ -102,6 +111,13 @@ class _BarberDashboardScreenState extends ConsumerState<BarberDashboardScreen> {
                   onPressed: () => context.push('/barber/settings'),
                   icon: const Icon(Icons.storefront_outlined),
                   label: const Text('Shop settings & payout status'),
+                ),
+                const SizedBox(height: 16),
+                FadeButton(
+                  label: 'Sign out',
+                  variant: FadeButtonVariant.secondary,
+                  fullWidth: true,
+                  onPressed: () => confirmAndSignOut(context, ref),
                 ),
               ],
             ),

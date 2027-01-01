@@ -39,6 +39,18 @@
         </form>
     </div>
 
+    <div class="card">
+        <div class="mono" style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--fade-ink-muted); margin-bottom: 6px;">Session</div>
+        <h2 class="serif" style="margin: 0 0 8px; font-size: 1.8rem;">Sign out</h2>
+        <p class="muted" style="font-size: 0.9rem; margin: 0 0 16px;">
+            Sign out of your client session on this browser. Your Barber Studio and Admin sessions stay separate.
+        </p>
+        <form method="POST" action="{{ route('web.logout') }}">
+            @csrf
+            <button class="fade-btn fade-btn-secondary" type="submit" style="min-height: 48px;">Sign out of Client Portal</button>
+        </form>
+    </div>
+
     <div class="card" style="border-color: var(--accent);">
         <div class="mono" style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); margin-bottom: 6px;">Danger Zone</div>
         <h2 class="serif" style="margin: 0 0 8px; font-size: 1.8rem; color: var(--accent-deep);">Delete account</h2>
