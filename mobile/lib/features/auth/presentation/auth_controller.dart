@@ -1,7 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/storage/token_storage.dart';
 import '../data/auth_repository.dart';
 import '../models/app_user.dart';
+
+final hasAccountOnDeviceProvider = FutureProvider<bool>((ref) {
+  return ref.read(tokenStorageProvider).readHasAccountOnDevice();
+});
 
 final authControllerProvider =
     AsyncNotifierProvider<AuthController, AppUser?>(AuthController.new);
@@ -15,9 +20,16 @@ class AuthController extends AsyncNotifier<AppUser?> {
   Future<void> login(String email, String password) async {
     state = const AsyncLoading();
     final next = await AsyncValue.guard(
-      () => ref.read(authRepositoryProvider).login(email: email, password: password),
+      () async {
+        final user = await ref.read(authRepositoryProvider).login(email: email, password: password);
+        await ref.read(tokenStorageProvider).markAccountOnDevice();
+        return user;
+      },
     );
     if (ref.mounted) {
+      if (next.hasValue && next.value != null) {
+        ref.invalidate(hasAccountOnDeviceProvider);
+      }
       state = next;
     }
   }
@@ -33,17 +45,24 @@ class AuthController extends AsyncNotifier<AppUser?> {
   }) async {
     state = const AsyncLoading();
     final next = await AsyncValue.guard(
-      () => ref.read(authRepositoryProvider).register(
-            asBarber: asBarber,
-            name: name,
-            email: email,
-            phoneE164: phoneE164,
-            password: password,
-            passwordConfirmation: passwordConfirmation,
-            smsOptIn: smsOptIn,
-          ),
+      () async {
+        final user = await ref.read(authRepositoryProvider).register(
+              asBarber: asBarber,
+              name: name,
+              email: email,
+              phoneE164: phoneE164,
+              password: password,
+              passwordConfirmation: passwordConfirmation,
+              smsOptIn: smsOptIn,
+            );
+        await ref.read(tokenStorageProvider).markAccountOnDevice();
+        return user;
+      },
     );
     if (ref.mounted) {
+      if (next.hasValue && next.value != null) {
+        ref.invalidate(hasAccountOnDeviceProvider);
+      }
       state = next;
     }
   }

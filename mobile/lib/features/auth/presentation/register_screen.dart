@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'auth_controller.dart';
 
@@ -132,6 +133,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   child: isLoading
                       ? const CircularProgressIndicator(strokeWidth: 2)
                       : const Text('Create account'),
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => context.go('/login'),
+                  child: const Text('Already have an account? Sign in'),
                 ),
               ],
             ),

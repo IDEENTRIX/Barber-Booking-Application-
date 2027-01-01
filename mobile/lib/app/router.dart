@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/account/presentation/account_screen.dart';
+import '../features/auth/presentation/auth_choice_screen.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -18,16 +19,26 @@ import '../features/shop_profile/presentation/shop_detail_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authControllerProvider);
+  final hasAccountState = ref.watch(hasAccountOnDeviceProvider);
 
   return GoRouter(
-    initialLocation: '/login',
+    initialLocation: '/welcome',
     redirect: (context, state) {
       final user = authState.value;
+      final hasAccount = hasAccountState.value ?? false;
       final path = state.matchedLocation;
-      final isAuthRoute = path == '/login' || path == '/register' || path == '/forgot-password';
+      final isAuthRoute = path == '/welcome' ||
+          path == '/login' ||
+          path == '/register' ||
+          path == '/forgot-password';
 
       if (user == null) {
-        return isAuthRoute ? null : '/login';
+        // First time opening the app after install: go straight to Create Account.
+        if (!hasAccount && path == '/welcome' && !hasAccountState.isLoading) {
+          return '/register';
+        }
+        // Returning signed-out member: show the 2-option Sign In / Create Account chooser.
+        return isAuthRoute ? null : (hasAccount ? '/welcome' : '/register');
       }
 
       if (isAuthRoute) {
@@ -41,6 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(path: '/welcome', builder: (_, __) => const AuthChoiceScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
       GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordScreen()),
