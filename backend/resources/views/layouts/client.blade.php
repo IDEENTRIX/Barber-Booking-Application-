@@ -562,24 +562,26 @@
         .chip {
             display: inline-flex;
             align-items: center;
-            padding: 6px 14px;
-            font-family: var(--font-mono);
-            font-size: 0.72rem;
+            min-height: 30px;
+            padding: 4px 11px;
+            font-family: var(--fade-font-body);
+            font-size: 0.78rem;
             font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            background: transparent;
-            color: var(--ink-soft);
-            border: 1px solid var(--rule-strong);
+            letter-spacing: 0.01em;
+            background: var(--fade-surface-subtle);
+            color: var(--fade-ink);
+            border: 1px solid var(--fade-border);
+            border-radius: var(--fade-radius-sm);
             margin: 0 6px 6px 0;
             cursor: pointer;
-            transition: all 0.15s ease;
+            transition: border-color 0.15s ease, background 0.15s ease;
         }
-        .chip:hover { border-color: var(--ink); color: var(--ink); }
+        .chip:hover { border-color: var(--fade-border-strong); color: var(--fade-ink); }
         .chip-active {
-            background: var(--ink);
-            color: var(--paper);
-            border-color: var(--ink);
+            background: var(--fade-open-slot);
+            color: var(--fade-on-open-slot);
+            border-color: var(--fade-border-strong);
+            font-weight: 600;
         }
         .status-pill {
             font-family: var(--font-mono);

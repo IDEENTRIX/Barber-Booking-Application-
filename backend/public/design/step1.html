@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Step 1 — Three Visual Identity Directions</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f4f6f5;
+      --card: #ffffff;
+      --foreground: #14212b;
+      --muted-foreground: #465661;
+      --border: #c9d4d0;
+      --primary: #0b5fa5;
+      --primary-foreground: #ffffff;
+    }
+    /* Expressive local font stacks approximating each direction's licensed Google Font
+       (CSP inside this preview blocks external font CDNs; real apps load exact families). */
+    .font-fade-display {
+      font-family: "Bahnschrift Condensed", "Arial Narrow", "Franklin Gothic Medium", "Impact", sans-serif;
+      font-stretch: condensed;
+      letter-spacing: -0.015em;
+      font-variant-numeric: tabular-nums;
+    }
+    .font-fade-sans {
+      font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+    }
+    .font-card-slab {
+      font-family: "Rockwell", "Georgia", "Cambria", "Times New Roman", serif;
+      letter-spacing: -0.01em;
+    }
+    .font-card-sans {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    .font-wall-exp {
+      font-family: "Segoe UI Black", "Arial Black", "Helvetica Neue", system-ui, sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .font-wall-sans {
+      font-family: "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+    }
+
+    /* Direction A signature: Fade strip one-time entrance */
+    @keyframes fadeStripIn {
+      0% { opacity: 0.18; filter: brightness(0.65); }
+      100% { opacity: 1; filter: brightness(1); }
+    }
+    .fade-strip-enter {
+      animation: fadeStripIn 650ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Direction A draggable range styling */
+    input.fade-range {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 52px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+    input.fade-range:focus-visible {
+      outline: 3px solid #0B5FA5;
+      outline-offset: 2px;
+    }
+    input.fade-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 52px;
+      background: #0B5FA5;
+      border: 2px solid #F4F6F5;
+      border-radius: 2px;
+    }
+    input.fade-range::-moz-range-thumb {
+      width: 26px;
+      height: 52px;
+      background: #0B5FA5;
+      border: 2px solid #F4F6F5;
+      border-radius: 2px;
+    }
+
+    /* Direction B signature: Perforated edge & rubber stamp */
+    .perforated-bottom {
+      background-image: radial-gradient(circle at 8px 100%, transparent 5px, #EEF1EC 5.5px);
+      background-size: 16px 100%;
+      background-repeat: repeat-x;
+    }
+    .perforated-line {
+      height: 10px;
+      background-image: radial-gradient(circle, #c8cec7 3px, transparent 3.4px);
+      background-size: 14px 10px;
+      background-position: center;
+      background-repeat: repeat-x;
+    }
+    .ruled-row {
+      border-bottom: 1px solid rgba(23, 73, 59, 0.24);
+    }
+    @keyframes stampPop {
+      0% { transform: scale(1.6) rotate(-14deg); opacity: 0; }
+      70% { transform: scale(0.96) rotate(-7deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-7deg); opacity: 1; }
+    }
+    .stamp-mark {
+      border: 2.5px solid #C2371F;
+      color: #C2371F;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      transform: rotate(-7deg);
+      animation: stampPop 260ms ease-out forwards;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .fade-strip-enter, .stamp-mark { animation: none !important; opacity: 1 !important; filter: none !important; }
+    }
+
+    /* Clean phone viewport frame (not the app UI itself — just device boundary) */
+    .phone-frame {
+      width: 100%;
+      max-width: 318px;
+      min-width: 0;
+      min-height: 580px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      margin: 0 auto;
+    }
+    .phone-status {
+      height: 26px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .touch-48 {
+      min-height: 48px;
+    }
+    .shimmer {
+      background: linear-gradient(90deg, rgba(120,130,130,0.12) 25%, rgba(120,130,130,0.24) 50%, rgba(120,130,130,0.12) 75%);
+    }
+
+    /* Editorial hairline portrait visuals for Wall tiles (zero broken images in CSP iframe) */
+    .wall-tile {
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      border: 0;
+      padding: 0;
+      text-align: left;
+      display: block;
+      width: 100%;
+    }
+    .wall-tile:focus-visible {
+      outline: 3px solid #1F3DFF;
+      outline-offset: -3px;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Header & Controls -->
+    <header class="space-y-4 pb-5 border-b border-[var(--border)]">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="space-y-1.5 max-w-3xl">
+          <div class="text-xs font-mono uppercase tracking-widest text-[var(--muted-foreground)]">
+            Step 1 of 2 &middot; Visual Identity Exploration &middot; US Barber Booking MVP
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
+            Three Side-by-Side Directions: Discover, Pick a Time, Barber&rsquo;s Today
+          </h1>
+          <p class="text-sm text-[var(--muted-foreground)]">
+            Interactive mockups using realistic US sample data (Austin, TX). Drag the Fade strip in <strong>A</strong>, stamp the Appointment Card in <strong>B</strong>, or tap haircut tiles on The Wall in <strong>C</strong>. Note: preview uses close local system font stacks because external font CDNs are blocked inside this sandboxed view; the real Flutter, Blade, and Filament builds load the licensed Google Fonts listed under each direction.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div role="group" aria-label="State preview" class="inline-flex border border-[var(--border)] rounded-lg overflow-hidden bg-[var(--card)]">
+            <button data-state-btn="normal" class="state-btn px-3 py-2 text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">Normal</button>
+            <button data-state-btn="loading" class="state-btn px-3 py-2 text-xs font-medium text-[var(--foreground)]">Loading</button>
+            <button data-state-btn="empty" class="state-btn px-3 py-2 text-xs font-medium text-[var(--foreground)]">Empty</button>
+            <button data-state-btn="error" class="state-btn px-3 py-2 text-xs font-medium text-[var(--foreground)]">Error</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Screen filter tabs (helpful on narrower screens; desktop shows all 3 side by side) -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div role="tablist" aria-label="Screen view" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+          <button data-screen-tab="all" role="tab" aria-selected="true" class="screen-tab px-3.5 py-2 rounded-md text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">All 3 Screens Side by Side</button>
+          <button data-screen-tab="discover" role="tab" aria-selected="false" class="screen-tab px-3.5 py-2 rounded-md text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">1. Discover</button>
+          <button data-screen-tab="time" role="tab" aria-selected="false" class="screen-tab px-3.5 py-2 rounded-md text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">2. Pick a time</button>
+          <button data-screen-tab="today" role="tab" aria-selected="false" class="screen-tab px-3.5 py-2 rounded-md text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">3. Barber&rsquo;s Today</button>
+        </div>
+
+        <button id="replayMotionBtn" class="px-3 py-2 rounded-md text-xs font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)] hover:opacity-80">
+          Replay Signature Motion
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 3-Column Comparison -->
+    <main class="space-y-10" id="directionsRoot">
+
+      <!-- SCREEN ROW 1: DISCOVER -->
+      <section data-screen-section="discover" class="space-y-4">
+        <div class="flex items-baseline justify-between border-b border-[var(--border)] pb-2">
+          <h2 class="text-lg font-bold tracking-tight">Screen 1 &mdash; Discover</h2>
+          <span class="text-xs text-[var(--muted-foreground)] font-mono">Austin, TX &middot; Skin Fade / Taper / Beard / Waves</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
+          <!-- A: THE FADE - DISCOVER -->
+          <div class="space-y-2.5 min-w-0">
+            <div class="flex items-center justify-between px-1">
+              <div>
+                <div class="text-sm font-bold">A. &ldquo;THE FADE&rdquo; <span class="text-xs font-semibold text-[#0B5FA5] ml-1">Recommended</span></div>
+                <div class="text-xs text-[var(--muted-foreground)]">Big Shoulders Display + Instrument Sans &middot; Porcelain / Ink / Jar Blue</div>
+              </div>
+              <span class="inline-flex gap-1" aria-label="Color swatches">
+                <span class="w-3.5 h-3.5 border border-[var(--border)]" style="background:#F4F6F5" title="#F4F6F5"></span>
+                <span class="w-3.5 h-3.5" style="background:#14212B" title="#14212B"></span>
+                <span class="w-3.5 h-3.5" style="background:#0B5FA5" title="#0B5FA5"></span>
+                <span class="w-3.5 h-3.5" style="background:#CFE6DC" title="#CFE6DC"></span>
+              </span>
+            </div>
+            <div class="phone-frame font-fade-sans" style="background:#F4F6F5;color:#14212B;">
+              <div class="phone-status" style="color:#14212B;border-bottom:1px solid #d5dedb;">
+                <span>9:41</span><span>Austin, TX</span>
+              </div>
+              <div class="p-3.5 flex-1 flex flex-col gap-3" data-view-target="a-discover"></div>
+              <nav aria-label="Fade navigation" class="grid grid-cols-3 border-t text-xs font-medium" style="border-color:#c9d4d0;background:#F4F6F5;">
+                <button class="touch-48 flex flex-col items-center justify-center font-bold" style="color:#0B5FA5;border-top:2px solid #0B5FA5;">Discover</button>
+                <button class="touch-48 flex flex-col items-center justify-center" style="color:#465661;">Bookings</button>
+                <button class="touch-48 flex flex-col items-center justify-center" style="color:#465661;">Profile</button>
+              </nav>
+            </div>
+          </div>
+
+          <!-- B: THE APPOINTMENT CARD - DISCOVER -->
+          <div class="space-y-2.5 min-w-0">
+            <div class="flex items-center justify-between px-1">
+              <div>
+                <div class="text-sm font-bold">B. &ldquo;THE APPOINTMENT CARD&rdquo;</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Zilla Slab + Public Sans &middot; Cool Paper / Bottle Green / Stamp Red</div>
+              </div>
+              <span class="inline-flex gap-1" aria-label="Color swatches">
+                <span class="w-3.5 h-3.5 border border-[var(--border)]" style="background:#EEF1EC" title="#EEF1EC"></span>
+                <span class="w-3.5 h-3.5" style="background:#17493B" title="#17493B"></span>
+                <span class="w-3.5 h-3.5" style="background:#C2371F" title="#C2371F"></span>
+                <span class="w-3.5 h-3.5" style="background:#4A5152" title="#4A5152"></span>
+              </span>
+            </div>
+            <div class="phone-frame font-card-sans" style="background:#EEF1EC;color:#17493B;border-radius:6px;">
+              <div class="phone-status" style="color:#4A5152;border-bottom:1.5px solid #17493B;">
+                <span>9:41</span><span>COUNTER INDEX</span>
+              </div>
+              <div class="p-3.5 flex-1 flex flex-col gap-3" data-view-target="b-discover"></div>
+              <nav aria-label="Card navigation" class="grid grid-cols-3 text-xs font-semibold" style="border-top:1.5px solid #17493B;background:#EEF1EC;">
+                <button class="touch-48 flex items-center justify-center underline underline-offset-4" style="color:#17493B;">Shops</button>
+                <button class="touch-48 flex items-center justify-center" style="color:#4A5152;">My Cards</button>
+                <button class="touch-48 flex items-center justify-center" style="color:#4A5152;">Account</button>
+              </nav>
+            </div>
+          </div>
+
+          <!-- C: THE WALL - DISCOVER -->
+          <div class="space-y-2.5 min-w-0">
+            <div class="flex items-center justify-between px-1">
+              <div>
+                <div class="text-sm font-bold">C. &ldquo;THE WALL&rdquo;</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Archivo (Expanded Headings) &middot; White / Black / Cobalt</div>
+              </div>
+              <span class="inline-flex gap-1" aria-label="Color swatches">
+                <span class="w-3.5 h-3.5 border border-[var(--border)]" style="background:#FFFFFF" title="#FFFFFF"></span>
+                <span class="w-3.5 h-3.5" style="background:#111111" title="#111111"></span>
+                <span class="w-3.5 h-3.5" style="background:#1F3DFF" title="#1F3DFF"></span>
+              </span>
+            </div>
+            <div class="phone-frame font-wall-sans" style="background:#FFFFFF;color:#111111;border-radius:0;">
+              <div class="phone-status" style="color:#111111;border-bottom:1px solid #111111;">
+                <span>9:41</span><span>AUSTIN WALL</span>
+              </div>
+              <div class="flex-1 flex flex-col" data-view-target="c-discover"></div>
+              <nav aria-label="Wall navigation" class="grid grid-cols-3 text-xs font-semibold" style="border-top:1px solid #111111;background:#FFFFFF;">
+                <button class="touch-48 flex items-center justify-center font-bold" style="color:#1F3DFF;">Wall</button>
+                <button class="touch-48 flex items-center justify-center" style="color:#111111;">Booked</button>
+                <button class="touch-48 flex items-center justify-center" style="color:#111111;">You</button>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN ROW 2: PICK A TIME -->
+      <section data-screen-section="time" class="space-y-4">
+        <div class="flex items-baseline justify-between border-b border-[var(--border)] pb-2">
+          <h2 class="text-lg font-bold tracking-tight">Screen 2 &mdash; Pick a Time &amp; Pay Deposit</h2>
+          <span class="text-xs text-[var(--muted-foreground)] font-mono">Deposit &amp; cancellation policy always visible before Pay</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
+          <!-- A: THE FADE - PICK A TIME -->
+          <div class="space-y-2.5 min-w-0">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] px-1">
+              A. Horizontal fade strip (drag or tap) &mdash; booked time dark, open time fades to mint
+            </div>
+            <div class="phone-frame font-fade-sans" style="background:#F4F6F5;color:#14212B;">
+              <div class="phone-status" style="color:#14212B;border-bottom:1px solid #d5dedb;">
+                <span>&larr; Eastside Chair Co.</span><span>Thu Jan 14</span>
+              </div>
+              <div class="p-3.5 flex-1 flex flex-col gap-3" data-view-target="a-time"></div>
+            </div>
+          </div>
+
+          <!-- B: THE APPOINTMENT CARD - PICK A TIME -->
+          <div class="space-y-2.5 min-w-0">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] px-1">
+              B. Card fills in live as choices are made; paying stamps DEPOSIT PAID
+            </div>
+            <div class="phone-frame font-card-sans" style="background:#EEF1EC;color:#17493B;border-radius:6px;">
+              <div class="phone-status" style="color:#4A5152;border-bottom:1.5px solid #17493B;">
+                <span>&larr; Back</span><span>CARD #0482</span>
+              </div>
+              <div class="p-3.5 flex-1 flex flex-col gap-3" data-view-target="b-time"></div>
+            </div>
+          </div>
+
+          <!-- C: THE WALL - PICK A TIME -->
+          <div class="space-y-2.5 min-w-0">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] px-1">
+              C. Selected cut pinned edge-to-edge; quiet hairline slot list &amp; cobalt action
+            </div>
+            <div class="phone-frame font-wall-sans" style="background:#FFFFFF;color:#111111;border-radius:0;">
+              <div class="phone-status" style="color:#111111;border-bottom:1px solid #111111;">
+                <span>&larr; Wall</span><span>SKIN FADE</span>
+              </div>
+              <div class="flex-1 flex flex-col" data-view-target="c-time"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN ROW 3: BARBER'S TODAY -->
+      <section data-screen-section="today" class="space-y-4">
+        <div class="flex items-baseline justify-between border-b border-[var(--border)] pb-2">
+          <h2 class="text-lg font-bold tracking-tight">Screen 3 &mdash; Barber&rsquo;s Today</h2>
+          <span class="text-xs text-[var(--muted-foreground)] font-mono">One-handed, readable mid-haircut, 48px+ targets, status never color-only</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
+          <!-- A: THE FADE - BARBER TODAY -->
+          <div class="space-y-2.5 min-w-0">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] px-1">
+              A. Condensed current-chair time + oxblood destructive only + thumb bar
+            </div>
+            <div class="phone-frame font-fade-sans" style="background:#F4F6F5;color:#14212B;">
+              <div class="phone-status" style="background:#14212B;color:#F4F6F5;">
+                <span>Darnell &middot; Chair 1</span><span>Thu Jan 14</span>
+              </div>
+              <div class="p-3.5 flex-1 flex flex-col gap-3" data-view-target="a-today"></div>
+            </div>
+          </div>
+
+          <!-- B: THE APPOINTMENT CARD - BARBER TODAY -->
+          <div class="space-y-2.5 min-w-0">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] px-1">
+              B. Counter stack of ruled paper cards; perforated tear line between bookings
+            </div>
+            <div class="phone-frame font-card-sans" style="background:#EEF1EC;color:#17493B;border-radius:6px;">
+              <div class="phone-status" style="background:#17493B;color:#EEF1EC;">
+                <span>Chair 1 Desk</span><span>6 Today</span>
+              </div>
+              <div class="p-3.5 flex-1 flex flex-col gap-2.5" data-view-target="b-today"></div>
+            </div>
+          </div>
+
+          <!-- C: THE WALL - BARBER TODAY -->
+          <div class="space-y-2.5 min-w-0">
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] px-1">
+              C. High-contrast black/white/cobalt glanceable block for mid-haircut use
+            </div>
+            <div class="phone-frame font-wall-sans" style="background:#FFFFFF;color:#111111;border-radius:0;">
+              <div class="phone-status" style="background:#111111;color:#FFFFFF;">
+                <span>TODAY &middot; CH 1</span><span>$255 HELD</span>
+              </div>
+              <div class="flex-1 flex flex-col" data-view-target="c-today"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Comparison & Computed WCAG 2.1 AA Matrix -->
+    <section class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-5 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[var(--border)] pb-3">
+        <h2 class="text-base font-bold">Structural Differences &amp; Verified WCAG 2.1 AA Contrast Ratios</h2>
+        <span class="text-xs text-[var(--muted-foreground)] font-mono">Computed live in JS via W3C relative luminance formula</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-left text-[var(--muted-foreground)] uppercase font-mono">
+              <th class="py-2 pr-4">Aspect</th>
+              <th class="py-2 pr-4">A. The Fade (Recommended)</th>
+              <th class="py-2 pr-4">B. The Appointment Card</th>
+              <th class="py-2">C. The Wall</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)]">
+            <tr>
+              <td class="py-2.5 pr-4 font-semibold">Core Interaction</td>
+              <td class="py-2.5 pr-4">Drag-to-snap horizontal day strip + tap fallback list</td>
+              <td class="py-2.5 pr-4">Live-filling paper counter card + rubber stamp feedback</td>
+              <td class="py-2.5">Photo-first cut selector &rarr; barbers who do that cut</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-4 font-semibold">Licensed Fonts</td>
+              <td class="py-2.5 pr-4">Big Shoulders Display + Instrument Sans (SIL OFL)</td>
+              <td class="py-2.5 pr-4">Zilla Slab + Public Sans (SIL OFL / USWDS)</td>
+              <td class="py-2.5">Archivo Variable (Expanded axis, SIL OFL)</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-4 font-semibold">Web &amp; Filament Fit</td>
+              <td class="py-2.5 pr-4">Strongest across all 3 platforms (data tables, charts, chairs)</td>
+              <td class="py-2.5 pr-4">Charming on client web; denser in Filament tables</td>
+              <td class="py-2.5">Needs high-quality licensed haircut photos from every shop</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 pr-4 font-semibold">Key Risk</td>
+              <td class="py-2.5 pr-4">Low &mdash; strip scales naturally into barber day timelines</td>
+              <td class="py-2.5 pr-4">Perforation motif must stay subtle so admin stays calm</td>
+              <td class="py-2.5">Empty/no-photo shops break the signature wall layout</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="contrastGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+  </div>
+
+  <script>
+    const state = {
+      viewState: 'normal', // normal | loading | empty | error
+      fadeSlotIdx: 1,      // 0..3 open slots
+      fadeMotionKey: 1,
+      cardService: 'Skin Fade + Beard ($60)',
+      cardSlot: '2:30 PM',
+      cardPaid: false,
+      wallCut: 'Skin Fade',
+      wallSlot: '2:30 PM',
+      barberAStatus: 'Confirmed',
+      barberBStatus: 'Confirmed',
+      barberCStatus: 'Confirmed',
+    };
+
+    const FADE_SLOTS = [
+      { time: '1:45 PM', end: '2:15 PM', chair: 'Chair 1', min: 13.75 },
+      { time: '2:30 PM', end: '3:15 PM', chair: 'Chair 1', min: 14.5 },
+      { time: '3:45 PM', end: '4:30 PM', chair: 'Chair 2', min: 15.75 },
+      { time: '5:00 PM', end: '5:45 PM', chair: 'Chair 1', min: 17.0 },
+    ];
+
+    const WALL_CUTS = [
+      { name: 'Skin Fade', barber: 'Darnell Brooks', shop: 'Eastside Chair Co.', next: '2:30 PM', price: '$45', dep: '$15', bg: '#dcdcdc', tone: '#2d2d2d', style: 'fade' },
+      { name: 'Low Taper + Beard', barber: 'Hector Ruiz', shop: 'South Congress Cut', next: '3:15 PM', price: '$60', dep: '$20', bg: '#c9c9c9', tone: '#1f1f1f', style: 'taper' },
+      { name: 'Textured Crop', barber: 'Owen Miller', shop: 'North Loop Barber', next: '4:00 PM', price: '$50', dep: '$15', bg: '#e3e3e3', tone: '#383838', style: 'crop' },
+      { name: '360 Waves', barber: 'Malik Grant', shop: 'Eastside Chair Co.', next: '2:45 PM', price: '$40', dep: '$15', bg: '#b8b8b8', tone: '#181818', style: 'waves' },
+    ];
+
+    function cutSvg(kind, bg, fg) {
+      // Minimalist architectural silhouette illustration so zero external URLs break under CSP
+      const details = {
+        fade: `<path d="M52 135 C52 72, 148 72, 148 135 L148 175 L52 175 Z" fill="${fg}" opacity="0.16"/>
+               <path d="M62 70 C74 36, 128 36, 138 72 C136 90, 126 98, 100 98 C74 98, 64 88, 62 70 Z" fill="${fg}"/>
+               <path d="M64 78 Q100 104 136 78 L138 112 Q100 120 62 112 Z" fill="${fg}" opacity="0.52"/>
+               <path d="M62 108 L138 108 L142 132 L58 132 Z" fill="${fg}" opacity="0.24"/>`,
+        taper: `<path d="M54 138 C54 78, 146 78, 146 138 L146 175 L54 175 Z" fill="${fg}" opacity="0.15"/>
+                <path d="M62 66 C66 36, 134 36, 138 66 L138 92 Q100 108 62 92 Z" fill="${fg}"/>
+                <path d="M68 122 Q100 156 132 122 L126 146 Q100 166 74 146 Z" fill="${fg}" opacity="0.88"/>`,
+        crop: `<path d="M52 136 C52 76, 148 76, 148 136 L148 175 L52 175 Z" fill="${fg}" opacity="0.14"/>
+               <path d="M60 66 L76 42 L94 46 L112 38 L134 50 L140 76 Q100 88 60 76 Z" fill="${fg}"/>
+               <path d="M60 76 Q100 96 140 76 L138 102 Q100 110 62 102 Z" fill="${fg}" opacity="0.34"/>`,
+        waves: `<path d="M52 138 C52 74, 148 74, 148 138 L148 175 L52 175 Z" fill="${fg}" opacity="0.14"/>
+                <path d="M62 72 C66 38, 134 38, 138 72 C136 96, 126 108, 100 108 C74 108, 64 96, 62 72 Z" fill="${fg}"/>
+                <path d="M70 58 Q100 50 130 58 M68 70 Q100 62 132 70 M70 82 Q100 74 130 82" stroke="${bg}" stroke-width="2.5" fill="none" opacity="0.6"/>`,
+      };
+      return `<svg viewBox="0 0 200 170" class="w-full h-full block" aria-hidden="true"><rect width="200" height="170" fill="${bg}"/>${details[kind] || details.fade}</svg>`;
+    }
+
+    function stateBlock(dir, kind) {
+      const palette = {
+        a: { bg: '#F4F6F5', ink: '#14212B', mute: '#465661', btn: '#0B5FA5', btnFg: '#FFFFFF', line: '#c9d4d0', err: '#7A1F2B' },
+        b: { bg: '#EEF1EC', ink: '#17493B', mute: '#4A5152', btn: '#17493B', btnFg: '#EEF1EC', line: '#17493B', err: '#C2371F' },
+        c: { bg: '#FFFFFF', ink: '#111111', mute: '#444444', btn: '#1F3DFF', btnFg: '#FFFFFF', line: '#111111', err: '#111111' },
+      }[dir];
+
+      if (kind === 'loading') {
+        return `<div class="space-y-3 py-4" role="status" aria-label="Loading">
+          <div class="h-6 w-2/3 shimmer rounded-sm"></div>
+          <div class="h-14 w-full shimmer rounded-sm"></div>
+          <div class="h-14 w-full shimmer rounded-sm"></div>
+          <div class="h-12 w-full shimmer rounded-sm"></div>
+          <p class="text-xs text-center" style="color:${palette.mute};">Loading open times&hellip;</p>
+        </div>`;
+      }
+      if (kind === 'empty') {
+        return `<div class="flex-1 flex flex-col items-center justify-center text-center gap-3 p-4" style="border:1px dashed ${palette.line};">
+          <div class="text-sm font-bold" style="color:${palette.ink};">No open times today</div>
+          <p class="text-xs" style="color:${palette.mute};">All chairs are booked for Thu Jan 14. Check Friday or clear your specialty filter.</p>
+          <button onclick="setViewState('normal')" class="touch-48 px-4 text-xs font-semibold" style="background:${palette.btn};color:${palette.btnFg};border-radius:${dir==='c'?'0':'4px'};">Show Friday times</button>
+        </div>`;
+      }
+      return `<div class="flex-1 flex flex-col items-center justify-center text-center gap-3 p-4" role="alert" style="border:1.5px solid ${palette.err};">
+        <div class="text-sm font-bold" style="color:${palette.err};">Could not load schedule</div>
+        <p class="text-xs" style="color:${palette.mute};">Network timed out. Your card was not charged.</p>
+        <button onclick="setViewState('normal')" class="touch-48 px-4 text-xs font-semibold" style="background:${palette.btn};color:${palette.btnFg};border-radius:${dir==='c'?'0':'4px'};">Try again</button>
+      </div>`;
+    }
+
+    function renderAll() {
+      const s = state.viewState;
+      const setTarget = (key, html) => {
+        const el = document.querySelector(`[data-view-target="${key}"]`);
+        if (el) el.innerHTML = html;
+      };
+
+      if (s !== 'normal') {
+        ['a-discover', 'a-time', 'a-today'].forEach(k => setTarget(k, stateBlock('a', s)));
+        ['b-discover', 'b-time', 'b-today'].forEach(k => setTarget(k, stateBlock('b', s)));
+        ['c-discover', 'c-time', 'c-today'].forEach(k => setTarget(k, stateBlock('c', s)));
+        return;
+      }
+
+      // ---------- A: THE FADE ----------
+      setTarget('a-discover', `
+        <div class="space-y-2.5">
+          <div class="flex items-end justify-between">
+            <h3 class="font-fade-display text-3xl font-bold leading-none">OPEN TODAY</h3>
+            <span class="text-xs font-medium" style="color:#465661;">4 shops nearby</span>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto whitespace-nowrap pb-1">
+            <span class="px-2.5 py-1.5 text-xs font-semibold" style="background:#14212B;color:#F4F6F5;border-radius:3px;">Skin Fade</span>
+            <span class="px-2.5 py-1.5 text-xs font-medium" style="border:1px solid #b8c6c1;color:#14212B;border-radius:3px;">Beard</span>
+            <span class="px-2.5 py-1.5 text-xs font-medium" style="border:1px solid #b8c6c1;color:#14212B;border-radius:3px;">Waves</span>
+          </div>
+        </div>
+        <div class="divide-y flex-1" style="border-top:1px solid #c9d4d0;border-bottom:1px solid #c9d4d0;border-color:#c9d4d0;">
+          ${[
+            { shop: 'Eastside Chair Co.', dist: '0.6 mi', next: '2:30 PM', price: '$45', dep: '$15 deposit', fill: '62%' },
+            { shop: 'North Loop Barber', dist: '1.1 mi', next: '3:15 PM', price: '$50', dep: '$15 deposit', fill: '44%' },
+            { shop: 'South Congress Cut', dist: '1.8 mi', next: '4:00 PM', price: '$40', dep: '$10 deposit', fill: '78%' },
+          ].map(item => `
+            <div class="py-3 flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold leading-tight">${item.shop}</div>
+                  <div class="text-xs" style="color:#465661;">${item.dist} &middot; ${item.dep}</div>
+                </div>
+                <div class="text-right leading-none">
+                  <div class="font-fade-display text-2xl font-bold" style="color:#14212B;">${item.price}</div>
+                </div>
+              </div>
+              <!-- Quiet fade density preview -->
+              <div class="h-2 w-full flex overflow-hidden" style="background:#CFE6DC;border-radius:2px;" aria-hidden="true">
+                <div style="width:${item.fill};background:linear-gradient(90deg,#14212B 0%,#14212B 60%,#7fa49c 100%);"></div>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-medium" style="color:#14212B;">Next open: <strong>${item.next}</strong></span>
+                <button class="touch-48 px-3 text-xs font-semibold" style="background:#0B5FA5;color:#FFFFFF;border-radius:3px;">Book ${item.next}</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `);
+
+      const activeFade = FADE_SLOTS[state.fadeSlotIdx];
+      setTarget('a-time', `
+        <div class="flex items-baseline justify-between">
+          <div>
+            <div class="text-xs font-medium" style="color:#465661;">Skin Fade + Beard &middot; 45 min</div>
+            <div class="font-fade-display text-3xl font-bold leading-none mt-0.5">${activeFade.time}</div>
+          </div>
+          <div class="text-right">
+            <div class="font-fade-display text-2xl font-bold leading-none">$60</div>
+            <div class="text-xs" style="color:#465661;">$15 deposit</div>
+          </div>
+        </div>
+
+        <!-- SIGNATURE: Horizontal Fade Strip -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs" style="color:#465661;">
+            <span>9 AM (booked)</span><span>Drag to snap open slot</span><span>6 PM</span>
+          </div>
+          <div class="relative h-[52px] border fade-strip-enter" data-motion="${state.fadeMotionKey}" style="border-color:#14212B;border-radius:3px;background:linear-gradient(90deg,#14212B 0%,#14212B 28%,#2f4c54 44%,#CFE6DC 56%,#CFE6DC 78%,#14212B 86%,#14212B 100%);">
+            <input type="range" min="0" max="3" step="1" value="${state.fadeSlotIdx}" aria-label="Drag to select an open appointment time" class="fade-range relative z-10" id="fadeSlider" />
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block" style="background:#14212B;"></span> Booked</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 inline-block border" style="background:#CFE6DC;border-color:#14212B;"></span> Open (${activeFade.chair})</span>
+          </div>
+        </div>
+
+        <!-- Accessible Tappable Slot List -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-semibold" style="color:#465661;">Or tap a time</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${FADE_SLOTS.map((sl, i) => `
+              <button onclick="selectFadeSlot(${i})" aria-pressed="${i===state.fadeSlotIdx}" class="touch-48 px-2.5 text-left flex flex-col justify-center" style="border-radius:3px;border:${i===state.fadeSlotIdx?'2px solid #0B5FA5':'1px solid #b8c6c1'};background:${i===state.fadeSlotIdx?'#CFE6DC':'#FFFFFF'};color:#14212B;">
+                <span class="font-fade-display text-xl font-bold leading-none">${sl.time}</span>
+                <span class="text-xs" style="color:#2b3d46;">${sl.chair}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="mt-auto space-y-2 pt-2 border-t" style="border-color:#c9d4d0;">
+          <p class="text-xs leading-snug" style="color:#2b3d46;">
+            <strong>$15 deposit due now.</strong> Free cancel or reschedule up to 24h before. Barber cancels always refund.
+          </p>
+          <button class="touch-48 w-full text-sm font-semibold" style="background:#0B5FA5;color:#FFFFFF;border-radius:3px;">
+            Pay $15 deposit &middot; Book ${activeFade.time}
+          </button>
+        </div>
+      `);
+
+      setTarget('a-today', `
+        <div class="p-3.5 space-y-2" style="background:#14212B;color:#F4F6F5;border-radius:3px;">
+          <div class="flex items-center justify-between text-xs">
+            <span class="uppercase tracking-wider font-semibold" style="color:#CFE6DC;">In Chair Now</span>
+            <span class="px-2 py-0.5 font-semibold" style="background:#CFE6DC;color:#14212B;border-radius:2px;">Status: ${state.barberAStatus}</span>
+          </div>
+          <div class="font-fade-display text-5xl font-bold leading-none">2:30 PM</div>
+          <div class="text-base font-bold">Marcus Reid</div>
+          <div class="text-xs" style="color:#d6e3df;">Skin Fade + Beard &middot; 45 min &middot; $15 deposit paid</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="setBarberStatus('a','Completed')" class="touch-48 font-semibold text-sm" style="background:#0B5FA5;color:#FFFFFF;border-radius:3px;">Complete</button>
+          <button onclick="setBarberStatus('a','No-Show')" class="touch-48 font-semibold text-sm" style="background:#7A1F2B;color:#FFFFFF;border-radius:3px;">No-Show</button>
+        </div>
+
+        <div class="flex-1 space-y-0 border-t border-b divide-y" style="border-color:#c9d4d0;">
+          <div class="py-2.5 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold">3:30 PM &middot; Andre Cole</div>
+              <div class="text-xs" style="color:#465661;">Low Taper &middot; Booked &middot; $15 paid</div>
+            </div>
+            <span class="text-xs font-semibold" style="color:#0B5FA5;">Next</span>
+          </div>
+          <div class="py-2.5 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold">4:15 PM &middot; Devon Brooks</div>
+              <div class="text-xs" style="color:#465661;">Buzz + Lineup &middot; Confirmed</div>
+            </div>
+            <span class="text-xs" style="color:#465661;">45m</span>
+          </div>
+          <div class="py-2.5 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold">5:15 PM &middot; Break</div>
+              <div class="text-xs" style="color:#465661;">Blocked time &middot; 30m</div>
+            </div>
+            <span class="text-xs font-medium" style="color:#465661;">Off</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs pt-1" style="color:#14212B;">
+          <span>Held today: <strong>$75</strong></span>
+          <span>Kept: <strong>$15</strong></span>
+        </div>
+      `);
+
+      // ---------- B: THE APPOINTMENT CARD ----------
+      setTarget('b-discover', `
+        <div class="ruled-row pb-2.5 flex items-baseline justify-between">
+          <h3 class="font-card-slab text-2xl font-bold leading-none">Austin Shops</h3>
+          <span class="text-xs font-semibold" style="color:#4A5152;">THU JAN 14</span>
+        </div>
+        <div class="flex-1 flex flex-col">
+          ${[
+            { name: 'Eastside Chair Co.', cuts: 'Skin Fade, Waves, Beard', next: '2:30 PM', dep: '$15 dep', rule: '24h free cancel' },
+            { name: 'South Congress Cut', cuts: 'Low Taper, Hot Towel Shave', next: '3:15 PM', dep: '$10 dep', rule: 'Free cancel anytime' },
+            { name: 'North Loop Barber', cuts: 'Textured Crop, Scissor Cut', next: '4:00 PM', dep: '$15 dep', rule: '12h free cancel' },
+          ].map(s => `
+            <div class="py-3 ruled-row space-y-1.5">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="font-card-slab text-base font-bold">${s.name}</span>
+                <span class="text-xs font-bold" style="color:#17493B;">${s.dep}</span>
+              </div>
+              <div class="text-xs" style="color:#4A5152;">${s.cuts} &middot; ${s.rule}</div>
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-xs" style="color:#17493B;">Open: <strong>${s.next}</strong></span>
+                <button class="touch-48 px-3 text-xs font-bold underline underline-offset-2" style="color:#17493B;background:transparent;">Book ${s.next} &rarr;</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="perforated-line" aria-hidden="true"></div>
+        <p class="text-xs text-center" style="color:#4A5152;">Every booking issues a stamped card you can reschedule before cut-off.</p>
+      `);
+
+      setTarget('b-time', `
+        <div class="relative flex-1 flex flex-col" style="border:1.5px solid #17493B;background:#F6F8F4;">
+          <div class="px-3 py-2 flex items-center justify-between text-xs font-bold" style="border-bottom:1.5px solid #17493B;">
+            <span class="font-card-slab text-sm">APPOINTMENT CARD</span>
+            <span style="color:#4A5152;">JAN 14</span>
+          </div>
+          <div class="px-3 divide-y flex-1" style="border-color:rgba(23,73,59,0.22);">
+            <div class="py-2 flex justify-between text-xs">
+              <span style="color:#4A5152;">SHOP</span><strong>Eastside Chair Co.</strong>
+            </div>
+            <div class="py-2 flex justify-between items-center text-xs gap-2">
+              <span style="color:#4A5152;">SERVICE</span>
+              <select aria-label="Choose service" onchange="setCardService(this.value)" class="text-xs font-bold bg-transparent border-b border-[#17493B] py-0.5 text-right" style="color:#17493B;">
+                <option ${state.cardService.includes('60')?'selected':''}>Skin Fade + Beard ($60)</option>
+                <option ${state.cardService.includes('45')?'selected':''}>Skin Fade ($45)</option>
+              </select>
+            </div>
+            <div class="py-2 flex justify-between text-xs">
+              <span style="color:#4A5152;">TIME</span><strong class="font-card-slab text-base">${state.cardSlot}</strong>
+            </div>
+            <div class="py-2 flex justify-between text-xs">
+              <span style="color:#4A5152;">DEPOSIT</span><strong>$15.00 now</strong>
+            </div>
+            <div class="py-2 text-xs leading-snug" style="color:#4A5152;">
+              Free cancel or move until <strong>Jan 13, 2:30 PM</strong>. Barber cancels always refund.
+            </div>
+          </div>
+          <div class="p-2.5 grid grid-cols-3 gap-1.5" style="border-top:1px dashed #17493B;">
+            ${['1:45 PM', '2:30 PM', '3:45 PM'].map(t => `
+              <button onclick="setCardSlot('${t}')" class="touch-48 text-xs font-bold" style="border:${state.cardSlot===t?'2px solid #17493B':'1px solid #8a9992'};background:${state.cardSlot===t?'#17493B':'transparent'};color:${state.cardSlot===t?'#EEF1EC':'#17493B'};border-radius:2px;">${t}</button>
+            `).join('')}
+          </div>
+          <div class="perforated-line" aria-hidden="true"></div>
+          ${state.cardPaid ? `<div class="stamp-mark absolute top-[116px] right-4 px-2.5 py-1 text-xs pointer-events-none" aria-label="Deposit paid stamp">DEPOSIT PAID</div>` : ''}
+        </div>
+        <button onclick="toggleCardPaid()" class="touch-48 w-full text-sm font-bold" style="background:${state.cardPaid?'#C2371F':'#17493B'};color:#EEF1EC;border-radius:2px;">
+          ${state.cardPaid ? 'Stamped: Deposit Paid (Tap to Reset)' : 'Pay $15 deposit'}
+        </button>
+      `);
+
+      setTarget('b-today', `
+        <!-- Stacked paper deck -->
+        <div class="relative flex-1 flex flex-col gap-2">
+          <div style="border:1.5px solid #17493B;background:#F6F8F4;" class="p-3 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">NOW &middot; #0482</span>
+              <span class="px-1.5 py-0.5 font-bold" style="border:1.5px solid ${state.barberBStatus==='No-Show'?'#C2371F':'#17493B'};color:${state.barberBStatus==='No-Show'?'#C2371F':'#17493B'};">${state.barberBStatus.toUpperCase()}</span>
+            </div>
+            <div class="font-card-slab text-3xl font-bold leading-none">2:30 PM</div>
+            <div class="text-sm font-bold">Marcus Reid &mdash; Skin Fade + Beard</div>
+            <div class="text-xs" style="color:#4A5152;">$15 deposit paid &middot; Balance $45 in chair</div>
+            <div class="perforated-line" aria-hidden="true"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="setBarberStatus('b','Completed')" class="touch-48 text-xs font-bold" style="background:#17493B;color:#EEF1EC;border-radius:2px;">Complete</button>
+              <button onclick="setBarberStatus('b','No-Show')" class="touch-48 text-xs font-bold" style="border:1.5px solid #C2371F;color:#C2371F;background:transparent;border-radius:2px;">No-Show</button>
+            </div>
+          </div>
+
+          <div style="border:1px solid #17493B;background:#F6F8F4;" class="px-3 py-2.5 flex justify-between items-center text-xs">
+            <div><strong class="font-card-slab text-base">3:30 PM</strong> &middot; Andre Cole<br><span style="color:#4A5152;">Low Taper &middot; Booked</span></div>
+            <span class="font-bold" style="color:#17493B;">$15 Paid</span>
+          </div>
+          <div style="border:1px solid #4A5152;background:#EEF1EC;" class="px-3 py-2.5 flex justify-between items-center text-xs">
+            <div><strong class="font-card-slab text-base">4:15 PM</strong> &middot; Devon Brooks<br><span style="color:#4A5152;">Buzz + Lineup &middot; Confirmed</span></div>
+            <span class="font-bold" style="color:#4A5152;">$15 Paid</span>
+          </div>
+        </div>
+      `);
+
+      // ---------- C: THE WALL ----------
+      const activeCut = WALL_CUTS.find(c => c.name === state.wallCut) || WALL_CUTS[0];
+      setTarget('c-discover', `
+        <div class="px-3 py-2 flex items-center justify-between border-b" style="border-color:#111111;">
+          <h3 class="font-wall-exp text-sm font-black">PICK A CUT</h3>
+          <span class="text-xs font-semibold" style="color:#1F3DFF;">Tap photo</span>
+        </div>
+        <!-- SIGNATURE: Edge-to-edge mixed-size photo wall -->
+        <div class="grid grid-cols-2 gap-0.5 flex-1" style="background:#111111;">
+          ${WALL_CUTS.map((c, idx) => `
+            <button onclick="selectWallCut('${c.name}')" aria-pressed="${c.name===state.wallCut}" class="wall-tile ${idx===0?'row-span-2 min-h-[240px]':'min-h-[118px]'}" style="background:${c.bg};">
+              ${cutSvg(c.style, c.bg, c.tone)}
+              <span class="absolute left-0 right-0 bottom-0 px-2 py-1.5 flex items-end justify-between text-xs font-bold" style="background:${c.name===state.wallCut?'#1F3DFF':'rgba(17,17,17,0.84)'};color:#FFFFFF;">
+                <span class="truncate">${c.name}</span>
+                <span>${c.next}</span>
+              </span>
+            </button>
+          `).join('')}
+        </div>
+        <!-- Filtered barber match -->
+        <div class="p-3 flex items-center justify-between gap-2 border-t" style="border-color:#111111;background:#FFFFFF;">
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${activeCut.barber} &middot; ${activeCut.shop}</div>
+            <div class="text-xs" style="color:#444444;">${activeCut.name} &middot; ${activeCut.price} &middot; ${activeCut.dep} deposit</div>
+          </div>
+          <button class="touch-48 px-3 shrink-0 text-xs font-bold" style="background:#1F3DFF;color:#FFFFFF;">Book ${activeCut.next}</button>
+        </div>
+      `);
+
+      setTarget('c-time', `
+        <div class="relative h-[138px] w-full border-b" style="border-color:#111111;background:${activeCut.bg};">
+          ${cutSvg(activeCut.style, activeCut.bg, activeCut.tone)}
+          <div class="absolute bottom-2 left-3 px-2 py-1 text-xs font-bold" style="background:#111111;color:#FFFFFF;">
+            ${activeCut.name.toUpperCase()} &middot; ${activeCut.price}
+          </div>
+        </div>
+        <div class="p-3 flex-1 flex flex-col gap-3">
+          <div class="text-xs font-semibold" style="color:#444444;">${activeCut.barber} &middot; Eastside Chair Co. &middot; Thu Jan 14</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            ${['1:45 PM', '2:30 PM', '3:45 PM', '5:00 PM'].map(t => `
+              <button onclick="setWallSlot('${t}')" aria-pressed="${state.wallSlot===t}" class="touch-48 text-xs font-bold" style="border:${state.wallSlot===t?'2px solid #1F3DFF':'1px solid #111111'};background:${state.wallSlot===t?'#1F3DFF':'#FFFFFF'};color:${state.wallSlot===t?'#FFFFFF':'#111111'};">${t}</button>
+            `).join('')}
+          </div>
+          <div class="mt-auto space-y-2 pt-2 border-t" style="border-color:#111111;">
+            <p class="text-xs leading-snug" style="color:#111111;">
+              <strong>$15 deposit now.</strong> Free cancel or move 24h before. Barber cancels always refund.
+            </p>
+            <button class="touch-48 w-full text-sm font-bold" style="background:#1F3DFF;color:#FFFFFF;">Book ${state.wallSlot} &middot; Pay $15</button>
+          </div>
+        </div>
+      `);
+
+      setTarget('c-today', `
+        <div class="p-4 space-y-2 border-b" style="border-color:#111111;background:#FFFFFF;">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span style="color:#1F3DFF;">NEXT UP</span>
+            <span>STATUS: ${state.barberCStatus.toUpperCase()}</span>
+          </div>
+          <div class="font-wall-exp text-4xl font-black leading-none">2:30 PM</div>
+          <div class="text-base font-bold">Marcus Reid</div>
+          <div class="text-xs" style="color:#444444;">Skin Fade + Beard &middot; 45 min &middot; $15 deposit paid</div>
+        </div>
+        <div class="grid grid-cols-2 gap-px border-b" style="background:#111111;border-color:#111111;">
+          <button onclick="setBarberStatus('c','Completed')" class="touch-48 text-sm font-bold" style="background:#1F3DFF;color:#FFFFFF;">Complete</button>
+          <button onclick="setBarberStatus('c','No-Show')" class="touch-48 text-sm font-bold" style="background:#111111;color:#FFFFFF;">No-Show</button>
+        </div>
+        <div class="divide-y flex-1" style="border-color:#111111;">
+          <div class="px-4 py-3 flex justify-between text-xs"><strong>3:30 PM &middot; Andre Cole</strong><span>Booked</span></div>
+          <div class="px-4 py-3 flex justify-between text-xs"><strong>4:15 PM &middot; Devon Brooks</strong><span>Confirmed</span></div>
+          <div class="px-4 py-3 flex justify-between text-xs" style="color:#444444;"><span>5:15 PM &middot; Break (30m)</span><span>Blocked</span></div>
+        </div>
+      `);
+
+      const slider = document.getElementById('fadeSlider');
+      if (slider) {
+        slider.addEventListener('input', (e) => {
+          state.fadeSlotIdx = Number(e.target.value);
+          renderAll();
+        });
+      }
+    }
+
+    function setViewState(next) {
+      state.viewState = next;
+      document.querySelectorAll('.state-btn').forEach(btn => {
+        const active = btn.dataset.stateBtn === next;
+        btn.className = `state-btn px-3 py-2 text-xs ${active ? 'font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]' : 'font-medium text-[var(--foreground)]'}`;
+      });
+      renderAll();
+    }
+
+    function selectFadeSlot(i) { state.fadeSlotIdx = i; renderAll(); }
+    function setCardService(v) { state.cardService = v; renderAll(); }
+    function setCardSlot(v) { state.cardSlot = v; state.cardPaid = false; renderAll(); }
+    function toggleCardPaid() { state.cardPaid = !state.cardPaid; renderAll(); }
+    function selectWallCut(n) { state.wallCut = n; renderAll(); }
+    function setWallSlot(t) { state.wallSlot = t; renderAll(); }
+    function setBarberStatus(dir, st) {
+      if (dir === 'a') state.barberAStatus = st;
+      if (dir === 'b') state.barberBStatus = st;
+      if (dir === 'c') state.barberCStatus = st;
+      renderAll();
+    }
+
+    // Tabs for single-screen or side-by-side comparison
+    document.querySelectorAll('.screen-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const key = tab.dataset.screenTab;
+        document.querySelectorAll('.screen-tab').forEach(t => {
+          const active = t.dataset.screenTab === key;
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+          t.className = `screen-tab px-3.5 py-2 rounded-md text-xs ${active ? 'font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]' : 'font-medium bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]'}`;
+        });
+        document.querySelectorAll('[data-screen-section]').forEach(sec => {
+          sec.style.display = (key === 'all' || sec.dataset.screenSection === key) ? '' : 'none';
+        });
+      });
+    });
+
+    document.querySelectorAll('.state-btn').forEach(btn => {
+      btn.addEventListener('click', () => setViewState(btn.dataset.stateBtn));
+    });
+
+    document.getElementById('replayMotionBtn').addEventListener('click', () => {
+      state.fadeMotionKey++;
+      state.cardPaid = true;
+      renderAll();
+    });
+
+    // Live W3C WCAG 2.1 AA contrast ratio calculator
+    function relLum(hex) {
+      const rgb = hex.replace('#', '').match(/.{2}/g).map(v => {
+        const c = parseInt(v, 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    }
+    function contrast(fg, bg) {
+      const l1 = Math.max(relLum(fg), relLum(bg));
+      const l2 = Math.min(relLum(fg), relLum(bg));
+      return (l1 + 0.05) / (l2 + 0.05);
+    }
+
+    const pairs = [
+      { label: 'A: Ink on Porcelain', fg: '#14212B', bg: '#F4F6F5' },
+      { label: 'A: White on Jar Blue', fg: '#FFFFFF', bg: '#0B5FA5' },
+      { label: 'A: White on Oxblood', fg: '#FFFFFF', bg: '#7A1F2B' },
+      { label: 'A: Ink on Towel Mint', fg: '#14212B', bg: '#CFE6DC' },
+      { label: 'B: Bottle Green on Paper', fg: '#17493B', bg: '#EEF1EC' },
+      { label: 'B: Stamp Red on Paper', fg: '#C2371F', bg: '#EEF1EC' },
+      { label: 'B: Pencil Grey on Paper', fg: '#4A5152', bg: '#EEF1EC' },
+      { label: 'C: Black on White', fg: '#111111', bg: '#FFFFFF' },
+      { label: 'C: White on Cobalt', fg: '#FFFFFF', bg: '#1F3DFF' },
+    ];
+    document.getElementById('contrastGrid').innerHTML = pairs.map(p => {
+      const r = contrast(p.fg, p.bg);
+      const grade = r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : 'AA Large';
+      return `<div class="flex items-center justify-between gap-3 px-3 py-2 rounded border border-[var(--border)] bg-[var(--background)]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-8 h-6 rounded-sm border border-[var(--border)] flex items-center justify-center text-xs font-bold shrink-0" style="background:${p.bg};color:${p.fg};">Aa</span>
+          <span class="text-xs truncate">${p.label}</span>
+        </div>
+        <span class="font-mono text-xs font-semibold shrink-0">${r.toFixed(1)}:1 &middot; ${grade}</span>
+      </div>`;
+    }).join('');
+
+    renderAll();
+  </script>
+</body>
+</html>

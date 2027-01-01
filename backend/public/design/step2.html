@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en" data-fade-mode="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Step 2 — "The Fade" Design System &amp; All 25 Screens</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f4f6f5;
+      --card: #ffffff;
+      --foreground: #14212b;
+      --muted-foreground: #465661;
+      --border: #c9d4d0;
+      --primary: #0b5fa5;
+      --primary-foreground: #ffffff;
+    }
+    /* "The Fade" tokens mirrored from /design/tokens.json (light & dark) */
+    [data-fade-mode="light"] {
+      --f-bg: #F4F6F5;
+      --f-surface: #FFFFFF;
+      --f-subtle: #EBF0EE;
+      --f-ink: #14212B;
+      --f-muted: #465661;
+      --f-border: #C9D4D0;
+      --f-border-strong: #14212B;
+      --f-primary: #0B5FA5;
+      --f-on-primary: #FFFFFF;
+      --f-danger: #7A1F2B;
+      --f-on-danger: #FFFFFF;
+      --f-danger-bg: #F6E9EB;
+      --f-open: #CFE6DC;
+      --f-on-open: #14212B;
+      --f-booked: #14212B;
+      --f-on-booked: #F4F6F5;
+    }
+    [data-fade-mode="dark"] {
+      --f-bg: #0F1820;
+      --f-surface: #16232E;
+      --f-subtle: #1E2F3D;
+      --f-ink: #E8EFEC;
+      --f-muted: #9FB0B8;
+      --f-border: #2D4252;
+      --f-border-strong: #7FA49C;
+      --f-primary: #5CA8E6;
+      --f-on-primary: #0A131A;
+      --f-danger: #A83242;
+      --f-on-danger: #F9ECEE;
+      --f-danger-bg: #33171D;
+      --f-open: #7FBFA8;
+      --f-on-open: #0A131A;
+      --f-booked: #0A131A;
+      --f-on-booked: #E8EFEC;
+    }
+
+    .f-display {
+      font-family: "Bahnschrift Condensed", "Arial Narrow", "Franklin Gothic Medium", sans-serif;
+      font-stretch: condensed;
+      letter-spacing: -0.015em;
+      font-variant-numeric: tabular-nums;
+    }
+    .f-body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    .f-surface {
+      background: var(--f-surface);
+      border: 1px solid var(--f-border);
+      border-radius: 3px;
+      color: var(--f-ink);
+    }
+    .f-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 16px;
+      border-radius: 3px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .f-btn-primary { background: var(--f-primary); color: var(--f-on-primary); }
+    .f-btn-secondary { background: var(--f-surface); color: var(--f-ink); border-color: var(--f-border); }
+    .f-btn-danger { background: var(--f-danger); color: var(--f-on-danger); }
+    .f-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .f-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 2px;
+      border: 1px solid var(--f-border);
+      background: var(--f-subtle);
+      color: var(--f-ink);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .f-status-open { background: var(--f-open); color: var(--f-on-open); border-color: var(--f-border-strong); }
+    .f-status-danger { background: var(--f-danger-bg); color: var(--f-danger); border-color: var(--f-danger); }
+    .f-input {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 12px;
+      background: var(--f-surface);
+      border: 1px solid var(--f-border);
+      border-radius: 3px;
+      color: var(--f-ink);
+      font-size: 14px;
+    }
+    .f-input:focus { outline: 3px solid var(--f-primary); outline-offset: -1px; }
+    .f-input-err { border-color: var(--f-danger); border-width: 1.5px; }
+
+    @keyframes stripIn {
+      from { opacity: 0.25; }
+      to { opacity: 1; }
+    }
+    .f-strip {
+      position: relative;
+      height: 52px;
+      border: 1px solid var(--f-border-strong);
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--f-booked) 0%, var(--f-booked) 26%, var(--f-muted) 42%, var(--f-open) 56%, var(--f-open) 80%, var(--f-booked) 92%);
+      animation: stripIn 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .f-strip input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 50px;
+      background: transparent;
+      cursor: pointer;
+    }
+    .f-strip input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 50px;
+      background: var(--f-primary);
+      border: 2px solid var(--f-bg);
+      border-radius: 2px;
+    }
+    .f-phone {
+      background: var(--f-bg);
+      color: var(--f-ink);
+      border: 1px solid var(--f-border-strong);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 410px;
+    }
+    .f-screen-head {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--f-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .f-screen-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      font-size: 13px;
+    }
+    .f-muted { color: var(--f-muted); }
+    .shimmer { background: rgba(120,140,145,0.2); border-radius: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .f-strip { animation: none !important; opacity: 1 !important; }
+    }
+  </style>
+</head>
+<body class="f-body m-0 p-0" style="background:var(--f-bg);color:var(--f-ink);">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Top Approval Header -->
+    <header class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5" style="border-bottom:1px solid var(--f-border);">
+      <div class="space-y-1 max-w-3xl">
+        <div class="text-xs font-semibold uppercase tracking-widest f-muted">
+          Step 2 of 2 &middot; Direction A &ldquo;The Fade&rdquo; &middot; Approval Preview (Sample Data Only)
+        </div>
+        <h1 class="f-display text-4xl sm:text-5xl font-extrabold leading-none">
+          Design System, Shared Components &amp; All 25 Screens
+        </h1>
+        <p class="text-sm f-muted">
+          Tokens live in <code>design/tokens.json</code>, shared by <code>backend/public/css/fade-tokens.css</code> (Blade + Filament) and <code>mobile/lib/core/theme/fade_tokens.dart</code> (Flutter). Review before connecting real data.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button id="themeToggle" class="f-btn f-btn-secondary">Switch to Dark Mode</button>
+        <select id="stateSelect" aria-label="Preview state" class="f-input" style="width:auto;min-width:140px;">
+          <option value="normal">State: Normal</option>
+          <option value="loading">State: Loading</option>
+          <option value="empty">State: Empty</option>
+          <option value="error">State: Error</option>
+          <option value="nophoto">State: No Photo</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Section Tabs -->
+    <nav aria-label="Design system sections" class="flex gap-1.5 overflow-x-auto whitespace-nowrap pb-1">
+      <button data-tab="tokens" class="tab-btn f-btn f-btn-primary">Tokens</button>
+      <button data-tab="components" class="tab-btn f-btn f-btn-secondary">Components (8)</button>
+      <button data-tab="client" class="tab-btn f-btn f-btn-secondary">Client Screens (12)</button>
+      <button data-tab="barber" class="tab-btn f-btn f-btn-secondary">Barber Screens (9)</button>
+      <button data-tab="admin" class="tab-btn f-btn f-btn-secondary">Admin Screens (4)</button>
+    </nav>
+
+    <!-- TAB 1: TOKENS -->
+    <section data-panel="tokens" class="space-y-6">
+      <div class="f-surface p-5 space-y-4">
+        <h2 class="f-display text-3xl font-bold leading-none">Color Tokens &amp; Verified Contrast</h2>
+        <div id="tokenSwatches" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="f-surface p-5 space-y-3">
+          <h2 class="f-display text-3xl font-bold leading-none">Typography Scale</h2>
+          <p class="text-xs f-muted">Licensed SIL OFL fonts: <strong>Big Shoulders Display</strong> (times, prices, headlines) + <strong>Instrument Sans</strong> (body, labels, buttons).</p>
+          <div class="divide-y" style="border-color:var(--f-border);">
+            <div class="py-2 flex items-baseline justify-between"><span class="f-display text-5xl font-extrabold leading-none">2:30 PM</span><span class="text-xs f-muted">heroTime &middot; 56px</span></div>
+            <div class="py-2 flex items-baseline justify-between"><span class="f-display text-4xl font-bold leading-none">OPEN TODAY</span><span class="text-xs f-muted">displayXl &middot; 40px</span></div>
+            <div class="py-2 flex items-baseline justify-between"><span class="f-display text-3xl font-bold leading-none">$45</span><span class="text-xs f-muted">price &middot; 28px tabular</span></div>
+            <div class="py-2 flex items-baseline justify-between"><span class="text-xl font-bold">Eastside Chair Co.</span><span class="text-xs f-muted">title &middot; 20px</span></div>
+            <div class="py-2 flex items-baseline justify-between"><span class="text-sm">Free cancel up to 24h before appointment.</span><span class="text-xs f-muted">body &middot; 14px</span></div>
+            <div class="py-2 flex items-baseline justify-between"><span class="text-xs font-semibold">Deposit due now: $15</span><span class="text-xs f-muted">caption &middot; 12px min</span></div>
+          </div>
+        </div>
+
+        <div class="f-surface p-5 space-y-4">
+          <h2 class="f-display text-3xl font-bold leading-none">Spacing, Radius &amp; Motion</h2>
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center gap-3"><span class="w-20 font-semibold">xs (4px)</span><span class="h-3" style="width:4px;background:var(--f-primary);"></span></div>
+            <div class="flex items-center gap-3"><span class="w-20 font-semibold">sm (8px)</span><span class="h-3" style="width:8px;background:var(--f-primary);"></span></div>
+            <div class="flex items-center gap-3"><span class="w-20 font-semibold">md (12px)</span><span class="h-3" style="width:12px;background:var(--f-primary);"></span></div>
+            <div class="flex items-center gap-3"><span class="w-20 font-semibold">lg (16px)</span><span class="h-3" style="width:16px;background:var(--f-primary);"></span></div>
+            <div class="flex items-center gap-3"><span class="w-20 font-semibold">xl (24px)</span><span class="h-3" style="width:24px;background:var(--f-primary);"></span></div>
+            <div class="flex items-center gap-3"><span class="w-20 font-semibold">touchMin (48px)</span><span class="h-3" style="width:48px;background:var(--f-primary);"></span><span>WCAG 2.1 AA target</span></div>
+          </div>
+          <div class="pt-3 grid grid-cols-3 gap-2 text-xs" style="border-top:1px solid var(--f-border);">
+            <div class="p-2 text-center" style="border:1px solid var(--f-border);border-radius:0;">0px sharp</div>
+            <div class="p-2 text-center" style="border:1px solid var(--f-border);border-radius:3px;">3px default</div>
+            <div class="p-2 text-center" style="border:1px solid var(--f-border);border-radius:4px;">4px max</div>
+          </div>
+          <p class="text-xs f-muted"><strong>Motion:</strong> Strip fades dark&rarr;light once (620ms, <code>cubic-bezier(0.22,1,0.36,1)</code>); snap 180ms; automatically disabled when <code>prefers-reduced-motion: reduce</code> is active.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMPONENTS -->
+    <section data-panel="components" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="f-surface p-5 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider f-muted">1. Buttons (48px+ targets, plain labels)</h3>
+          <div class="flex flex-wrap gap-2">
+            <button class="f-btn f-btn-primary">Pay $15 deposit</button>
+            <button class="f-btn f-btn-primary">Book 2:30 PM</button>
+            <button class="f-btn f-btn-secondary">Reschedule</button>
+            <button class="f-btn f-btn-danger">No-Show</button>
+            <button class="f-btn f-btn-primary" disabled>Hold expired</button>
+          </div>
+        </div>
+
+        <div class="f-surface p-5 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider f-muted">2. Inputs (default &amp; error)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="text-xs font-semibold block mb-1" for="cmpCity">City</label><input id="cmpCity" class="f-input" value="Austin, TX" /></div>
+            <div><label class="text-xs font-semibold block mb-1" for="cmpPhone">Mobile phone</label><input id="cmpPhone" class="f-input f-input-err" value="555-123" /><div class="text-xs mt-1" style="color:var(--f-danger);">Enter a valid US number (+15125551234).</div></div>
+          </div>
+        </div>
+
+        <div class="f-surface p-5 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider f-muted">3. Time Picker (Drag Fade Strip + Tap List)</h3>
+          <div class="f-strip"><input id="cmpSlider" type="range" min="0" max="3" step="1" value="1" aria-label="Choose open appointment time" /></div>
+          <div id="cmpSlotReadout" class="text-xs font-semibold">Selected: 2:30 PM &middot; Chair 1</div>
+          <div class="grid grid-cols-4 gap-2">
+            <button class="f-btn f-btn-secondary" onclick="setCmpSlot(0)">1:45 PM</button>
+            <button class="f-btn f-btn-primary" onclick="setCmpSlot(1)">2:30 PM</button>
+            <button class="f-btn f-btn-secondary" onclick="setCmpSlot(2)">3:45 PM</button>
+            <button class="f-btn f-btn-secondary" onclick="setCmpSlot(3)">5:00 PM</button>
+          </div>
+        </div>
+
+        <div class="f-surface p-5 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider f-muted">4. Status Labels (Icon + Text, Never Color Alone)</h3>
+          <div class="flex flex-wrap gap-2">
+            <span class="f-status f-status-open"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l3 3 7-7"/></svg>Confirmed</span>
+            <span class="f-status"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="5"/><path d="M8 5v3l2 2"/></svg>Booked</span>
+            <span class="f-status"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="10" height="9"/><path d="M5 2v4M11 2v4"/></svg>Pending deposit</span>
+            <span class="f-status f-status-danger"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l8 8M12 4l-8 8"/></svg>No-Show</span>
+            <span class="f-status f-status-danger"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="5"/><path d="M4 12l8-8"/></svg>Cancelled</span>
+          </div>
+        </div>
+
+        <div class="f-surface p-5 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider f-muted">5. Booking Card</h3>
+          <div class="p-4 space-y-2" style="border:1px solid var(--f-border);border-radius:3px;">
+            <div class="flex items-center justify-between"><span class="f-display text-3xl font-bold leading-none">2:30 PM</span><span class="f-status f-status-open">&#10003; Confirmed</span></div>
+            <div class="font-bold">Marcus Reid &mdash; Skin Fade + Beard</div>
+            <div class="text-xs f-muted">Eastside Chair Co. &middot; Darnell Brooks &middot; 45 min</div>
+            <div class="text-xs font-semibold">$15 deposit paid &middot; Free cancel until Jan 13, 2:30 PM</div>
+          </div>
+        </div>
+
+        <div class="f-surface p-5 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider f-muted">6. Barber Row &amp; Quiet Density Bar</h3>
+          <div class="space-y-2">
+            <div class="flex items-start justify-between"><div><div class="font-bold">Eastside Chair Co.</div><div class="text-xs f-muted">0.6 mi &middot; Austin, TX &middot; $15 deposit</div></div><div class="f-display text-3xl font-bold leading-none">$45</div></div>
+            <div class="h-2 w-full" style="background:var(--f-open);border-radius:2px;overflow:hidden;"><div class="h-full" style="width:62%;background:linear-gradient(90deg,var(--f-booked),var(--f-muted));"></div></div>
+            <div class="flex items-center justify-between"><span class="text-xs font-semibold">Next open: 2:30 PM</span><button class="f-btn f-btn-primary">Book 2:30 PM</button></div>
+          </div>
+        </div>
+
+        <div class="f-surface p-5 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider f-muted">7. Navigation (Bottom Bar &amp; Sidebar Item)</h3>
+          <nav class="grid grid-cols-3" style="border:1px solid var(--f-border);background:var(--f-bg);">
+            <button class="f-btn" style="color:var(--f-primary);border-top:2px solid var(--f-primary);border-radius:0;">Discover</button>
+            <button class="f-btn f-muted" style="border-radius:0;">Bookings</button>
+            <button class="f-btn f-muted" style="border-radius:0;">Profile</button>
+          </nav>
+        </div>
+
+        <div class="f-surface p-5 space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider f-muted">8. Confirmation Dialogs</h3>
+          <div class="p-4 space-y-3" style="border:1.5px solid var(--f-danger);border-radius:3px;">
+            <div class="font-bold">Cancel after 24h cut-off?</div>
+            <p class="text-xs f-muted">The free cancellation window ended Jan 13 at 2:30 PM. Cancelling now keeps your $15 deposit.</p>
+            <div class="flex gap-2 justify-end">
+              <button class="f-btn f-btn-secondary">Keep</button>
+              <button class="f-btn f-btn-danger">Cancel &amp; keep $15</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CLIENT SCREENS (12) -->
+    <section data-panel="client" class="hidden space-y-4">
+      <h2 class="f-display text-3xl font-bold leading-none">Client App &amp; Web &mdash; All 12 Screens</h2>
+      <div id="clientScreens" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+    </section>
+
+    <!-- TAB 4: BARBER SCREENS (9) -->
+    <section data-panel="barber" class="hidden space-y-4">
+      <h2 class="f-display text-3xl font-bold leading-none">Barber Mobile &amp; Filament Dashboard &mdash; All 9 Screens</h2>
+      <div id="barberScreens" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 5: ADMIN SCREENS (4) -->
+    <section data-panel="admin" class="hidden space-y-4">
+      <h2 class="f-display text-3xl font-bold leading-none">Platform Admin (Filament) &mdash; All 4 Screens</h2>
+      <div id="adminScreens" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+  </div>
+
+  <script>
+    const SLOTS = ['1:45 PM · Chair 1', '2:30 PM · Chair 1', '3:45 PM · Chair 2', '5:00 PM · Chair 1'];
+    let previewState = 'normal';
+
+    const TOKENS_LIGHT = [
+      ['--fade-bg', '#F4F6F5', 'Porcelain Canvas'],
+      ['--fade-surface', '#FFFFFF', 'Card / Input Surface'],
+      ['--fade-ink', '#14212B', 'Primary Ink (15.1:1)'],
+      ['--fade-ink-muted', '#465661', 'Secondary Text (7.0:1)'],
+      ['--fade-primary', '#0B5FA5', 'Jar Blue Action (6.6:1)'],
+      ['--fade-danger', '#7A1F2B', 'Oxblood Destructive (10.2:1)'],
+      ['--fade-open-slot', '#CFE6DC', 'Towel Mint Open (12.5:1)'],
+      ['--fade-border', '#C9D4D0', 'Hairline Divider'],
+    ];
+    const TOKENS_DARK = [
+      ['--fade-bg', '#0F1820', 'Deep Ink Canvas'],
+      ['--fade-surface', '#16232E', 'Surface'],
+      ['--fade-ink', '#E8EFEC', 'Primary Text (15.4:1)'],
+      ['--fade-ink-muted', '#9FB0B8', 'Muted Text (8.0:1)'],
+      ['--fade-primary', '#5CA8E6', 'Dark Jar Blue (7.3:1)'],
+      ['--fade-danger', '#A83242', 'Dark Oxblood (5.7:1)'],
+      ['--fade-open-slot', '#7FBFA8', 'Dark Towel Mint (8.9:1)'],
+      ['--fade-border', '#2D4252', 'Hairline Divider'],
+    ];
+
+    function renderSwatches() {
+      const mode = document.documentElement.getAttribute('data-fade-mode');
+      const list = mode === 'dark' ? TOKENS_DARK : TOKENS_LIGHT;
+      document.getElementById('tokenSwatches').innerHTML = list.map(([tok, hex, desc]) => `
+        <div class="p-3 flex items-center gap-3" style="border:1px solid var(--f-border);border-radius:3px;">
+          <span class="w-10 h-10 shrink-0" style="background:${hex};border:1px solid var(--f-border-strong);border-radius:2px;"></span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${tok}</div>
+            <div class="text-xs f-muted font-mono">${hex} &middot; ${desc}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function phone(title, right, body) {
+      if (previewState === 'loading') {
+        body = `<div class="space-y-3 py-4"><div class="h-6 w-2/3 shimmer"></div><div class="h-14 w-full shimmer"></div><div class="h-14 w-full shimmer"></div><div class="h-12 w-full shimmer"></div><p class="text-xs f-muted text-center">Loading&hellip;</p></div>`;
+      } else if (previewState === 'empty') {
+        body = `<div class="flex-1 flex flex-col items-center justify-center text-center gap-2 p-3" style="border:1px dashed var(--f-border);"><div class="font-bold">Nothing here yet</div><p class="text-xs f-muted">No matching appointments or shops.</p><button class="f-btn f-btn-primary">Reset filters</button></div>`;
+      } else if (previewState === 'error') {
+        body = `<div class="flex-1 flex flex-col items-center justify-center text-center gap-2 p-3" style="border:1.5px solid var(--f-danger);"><div class="font-bold" style="color:var(--f-danger);">Could not load data</div><p class="text-xs f-muted">No payment was charged.</p><button class="f-btn f-btn-primary">Try again</button></div>`;
+      }
+      return `<article class="f-phone"><div class="f-screen-head"><span>${title}</span><span class="f-muted">${right}</span></div><div class="f-screen-body">${body}</div></article>`;
+    }
+
+    function renderScreens() {
+      const photoBanner = previewState === 'nophoto'
+        ? `<div class="h-24 flex items-center justify-center text-xs f-muted" style="border:1px dashed var(--f-border);background:var(--f-subtle);">No shop photo uploaded</div>`
+        : `<div class="h-24 flex items-end p-2.5" style="background:linear-gradient(120deg,var(--f-booked),var(--f-muted));color:var(--f-on-booked);"><span class="f-display text-2xl font-bold leading-none">EASTSIDE CHAIR CO.</span></div>`;
+
+      // 12 CLIENT SCREENS
+      const client = [
+        ['1. Onboarding', 'Client', `<div class="flex-1 flex flex-col justify-between"><div class="space-y-2"><div class="f-strip" aria-hidden="true"></div><div class="f-display text-4xl font-extrabold leading-none pt-2">CUTS, NOT CLUTTER.</div><p class="text-xs f-muted">Find Austin barbers, drag to an open time, pay a small deposit, and get reminders.</p></div><div class="space-y-2"><button class="f-btn f-btn-primary w-full">Find a barber</button><button class="f-btn f-btn-secondary w-full">Sign in</button></div></div>`],
+        ['2. Sign-In', 'Client', `<label class="text-xs font-semibold">Email<input class="f-input mt-1" value="devon@example.com"/></label><label class="text-xs font-semibold">Password<input class="f-input mt-1" type="password" value="••••••••"/></label><button class="f-btn f-btn-primary w-full">Sign in</button><p class="text-xs f-muted text-center">Forgot password? &middot; Create account</p>`],
+        ['3. Discover', 'Client', `<div class="f-display text-3xl font-bold leading-none">OPEN TODAY</div><div class="flex gap-1.5"><span class="f-status f-status-open">Skin Fade</span><span class="f-status">Beard</span><span class="f-status">Waves</span></div><div class="space-y-2 pt-1"><div class="pb-2" style="border-bottom:1px solid var(--f-border);"><div class="flex justify-between font-bold"><span>Eastside Chair Co.</span><span class="f-display text-xl">$45</span></div><div class="h-1.5 my-1.5" style="background:var(--f-open);"><div class="h-full w-3/5" style="background:var(--f-booked);"></div></div><div class="flex justify-between items-center text-xs"><span>Next: 2:30 PM</span><button class="f-btn f-btn-primary" style="min-height:48px;">Book 2:30 PM</button></div></div><div class="flex justify-between text-xs"><strong>North Loop Barber</strong><span>3:15 PM &middot; $50</span></div></div>`],
+        ['4. Search', 'Client', `<input class="f-input" value="Austin" aria-label="Search city"/><div class="flex flex-wrap gap-1"><span class="f-status f-status-open">Fade</span><span class="f-status">Waves</span><span class="f-status">Beard</span><span class="f-status">Shave</span></div><div class="text-xs f-muted">4 published shops match &ldquo;Austin · Fade&rdquo;</div><div class="p-2.5" style="border:1px solid var(--f-border);"><strong>Eastside Chair Co.</strong><div class="text-xs f-muted">0.6 mi &middot; Next open 2:30 PM</div></div>`],
+        ['5. Shop Page', 'Client', `${photoBanner}<div class="text-xs f-muted">1204 E 6th St, Austin, TX &middot; CST/CDT</div><div class="text-xs font-semibold">Policy: Free cancel &amp; move up to 24h before.</div><div class="divide-y" style="border-color:var(--f-border);"><div class="py-1.5 flex justify-between"><span>Skin Fade (30m)</span><strong>$45</strong></div><div class="py-1.5 flex justify-between"><span>Fade + Beard (45m)</span><strong>$60</strong></div></div><button class="f-btn f-btn-primary w-full mt-auto">Choose a service</button>`],
+        ['6. Service', 'Client', `<div class="font-bold">Choose a service</div><div class="p-2.5" style="border:2px solid var(--f-primary);background:var(--f-open);color:var(--f-on-open);"><div class="flex justify-between font-bold"><span>Skin Fade + Beard</span><span>$60</span></div><div class="text-xs">45 min &middot; $15 deposit</div></div><div class="p-2.5" style="border:1px solid var(--f-border);"><div class="flex justify-between font-bold"><span>Skin Fade</span><span>$45</span></div><div class="text-xs f-muted">30 min &middot; $15 deposit</div></div><button class="f-btn f-btn-primary w-full mt-auto">Pick a day</button>`],
+        ['7. Time', 'Client', `<div class="flex justify-between items-baseline"><span class="f-display text-3xl font-bold">2:30 PM</span><span class="text-xs f-muted">Thu Jan 14</span></div><div class="f-strip"><input type="range" min="0" max="3" value="1" aria-label="Pick time strip"/></div><div class="grid grid-cols-2 gap-1.5"><span class="p-2 text-center text-xs font-bold" style="border:1px solid var(--f-border);">1:45 PM</span><span class="p-2 text-center text-xs font-bold" style="border:2px solid var(--f-primary);background:var(--f-open);color:var(--f-on-open);">2:30 PM</span></div><button class="f-btn f-btn-primary w-full mt-auto">Continue to deposit</button>`],
+        ['8. Deposit & Policy', 'Client', `<div class="p-3 space-y-1" style="border:1px solid var(--f-border);"><div class="font-bold">Skin Fade + Beard &middot; 2:30 PM</div><div class="text-xs f-muted">Darnell Brooks &middot; Chair 1</div><div class="flex justify-between pt-2 text-sm font-bold"><span>Deposit due now</span><span>$15.00</span></div></div><p class="text-xs f-muted"><strong>Cancellation policy:</strong> Free cancel or reschedule until Jan 13, 2:30 PM. Later client cancellations keep the $15 deposit. Barber cancels always refund.</p><button class="f-btn f-btn-primary w-full mt-auto">Pay $15 deposit</button>`],
+        ['9. Confirmation', 'Client', `<div class="f-status f-status-open w-fit">&#10003; Booking confirmed</div><div class="f-display text-4xl font-bold leading-none">2:30 PM</div><div class="text-xs f-muted">Ref BK-482910 &middot; Deposit paid: $15.00</div><p class="text-xs f-muted">Reminders queued for Jan 13 (2:30 PM) and Jan 14 (12:30 PM) by SMS &amp; email.</p><button class="f-btn f-btn-primary w-full mt-auto">View my bookings</button>`],
+        ['10. My Bookings', 'Client', `<div class="p-3 space-y-1.5" style="border:1px solid var(--f-border);"><div class="flex justify-between"><strong class="f-display text-2xl">2:30 PM</strong><span class="f-status f-status-open">&#10003; Confirmed</span></div><div class="text-xs">Eastside Chair Co. &middot; $15 paid</div><div class="text-xs f-muted">Free cancel &amp; move until Jan 13, 2:30 PM</div><div class="grid grid-cols-2 gap-1.5 pt-1"><button class="f-btn f-btn-secondary">Reschedule</button><button class="f-btn f-btn-danger">Cancel</button></div></div>`],
+        ['11. Cancel', 'Client', `<div class="p-3 space-y-1.5" style="border:1.5px solid var(--f-danger);background:var(--f-danger-bg);"><div class="font-bold" style="color:var(--f-danger);">Cut-off passed</div><p class="text-xs">Cancelling now forfeits the $15 deposit per the policy accepted on Jan 10.</p></div><button class="f-btn f-btn-danger w-full mt-auto">Cancel &amp; keep $15</button><button class="f-btn f-btn-secondary w-full">Keep appointment</button>`],
+        ['12. Profile', 'Client', `<label class="text-xs font-semibold">Name<input class="f-input mt-1" value="Marcus Reid"/></label><label class="text-xs font-semibold">Phone<input class="f-input mt-1" value="+15125550192"/></label><div class="text-xs">SMS reminders: <strong>Enabled</strong> (reply STOP anytime)</div><button class="f-btn f-btn-danger w-full mt-auto">Delete account</button>`],
+      ];
+
+      // 9 BARBER SCREENS
+      const barber = [
+        ['1. Today', 'Chair 1', `<div class="p-3" style="background:var(--f-booked);color:var(--f-on-booked);border-radius:3px;"><div class="text-xs uppercase font-semibold">In Chair Now</div><div class="f-display text-4xl font-bold leading-none">2:30 PM</div><div class="font-bold">Marcus Reid &middot; Fade + Beard</div><div class="text-xs">$15 deposit paid</div></div><div class="grid grid-cols-2 gap-2"><button class="f-btn f-btn-primary">Complete</button><button class="f-btn f-btn-danger">No-Show</button></div><div class="text-xs f-muted">Next: 3:30 PM Andre Cole &middot; 4:15 PM Devon Brooks</div>`],
+        ['2. Upcoming', 'Barber', `<div class="divide-y" style="border-color:var(--f-border);"><div class="py-2 flex justify-between"><div><strong>Fri Jan 15 &middot; 10:00 AM</strong><div class="text-xs f-muted">Chris Hall &middot; Skin Fade</div></div><span class="f-status f-status-open">&#10003; Paid</span></div><div class="py-2 flex justify-between"><div><strong>Fri Jan 15 &middot; 11:30 AM</strong><div class="text-xs f-muted">Trey Ellis &middot; Beard Trim</div></div><span class="f-status">Booked</span></div></div>`],
+        ['3. Booking Detail', 'Barber', `<div class="font-bold">BK-482910 &middot; Marcus Reid</div><div class="text-xs f-muted">Skin Fade + Beard &middot; 45 min &middot; Chair 1</div><div class="text-xs">Deposit: <strong>$15.00 paid</strong> &middot; Moves: 1</div><div class="grid grid-cols-2 gap-2 mt-auto"><button class="f-btn f-btn-secondary">Reschedule</button><button class="f-btn f-btn-danger">Cancel (refund)</button></div>`],
+        ['4. Services', 'Barber', `<div class="divide-y" style="border-color:var(--f-border);"><div class="py-2 flex justify-between"><span><strong>Skin Fade</strong> (30m)</span><span>$45 / $15 dep</span></div><div class="py-2 flex justify-between"><span><strong>Fade + Beard</strong> (45m)</span><span>$60 / $15 dep</span></div><div class="py-2 flex justify-between"><span><strong>Hot Towel Shave</strong> (30m)</span><span>$40 / $10 dep</span></div></div><button class="f-btn f-btn-primary w-full mt-auto">Add service</button>`],
+        ['5. Hours & Time Off', 'Barber', `<div class="text-xs space-y-1"><div class="flex justify-between"><span>Mon&ndash;Fri</span><strong>9:00 AM &ndash; 6:00 PM</strong></div><div class="flex justify-between"><span>Sat</span><strong>9:00 AM &ndash; 4:00 PM</strong></div><div class="flex justify-between"><span>Sun</span><span class="f-muted">Closed</span></div></div><div class="p-2 text-xs" style="border:1px solid var(--f-danger);background:var(--f-danger-bg);color:var(--f-danger);">Warning: Break overlaps 1 active booking (not auto-cancelled).</div><button class="f-btn f-btn-secondary w-full mt-auto">Add time off</button>`],
+        ['6. Deposits', 'Barber', `<div class="grid grid-cols-2 gap-2"><div class="p-2.5" style="border:1px solid var(--f-border);"><div class="text-xs f-muted">Held</div><div class="f-display text-3xl font-bold">$135</div></div><div class="p-2.5" style="border:1px solid var(--f-border);"><div class="text-xs f-muted">Kept</div><div class="f-display text-3xl font-bold">$45</div></div></div><div class="text-xs f-muted">Stripe Express payouts enabled. Transfers run automatically on Completed, No-Show, and Late Cancel.</div>`],
+        ['7. Revenue', 'Barber', `<div class="f-display text-4xl font-bold leading-none">$2,480</div><div class="text-xs f-muted">Completed services &middot; Last 30 days</div><div class="h-20 flex items-end gap-1.5 pt-2">${[35,55,48,72,80,62,92].map(v => `<div class="flex-1" style="height:${v}%;background:var(--f-primary);border-radius:2px 2px 0 0;"></div>`).join('')}</div>`],
+        ['8. Shop Settings', 'Owner', `<label class="text-xs font-semibold">Shop name<input class="f-input mt-1" value="Eastside Chair Co."/></label><label class="text-xs font-semibold">Free cancel cut-off (hours)<input class="f-input mt-1" value="24"/></label><button class="f-btn f-btn-primary w-full mt-auto">Save settings</button>`],
+        ['9. Subscription', 'Web Only', `<div class="f-status f-status-open w-fit">&#10003; Active (Per Chair)</div><div class="text-xs f-muted">Managed on web dashboard only (no mobile IAP). Billing via Stripe Checkout.</div><button class="f-btn f-btn-secondary w-full mt-auto">Open Stripe Billing Portal</button>`],
+      ];
+
+      // 4 ADMIN SCREENS
+      const admin = [
+        ['1. Shops', 'Admin', `<div class="divide-y" style="border-color:var(--f-border);"><div class="py-2 flex justify-between"><div><strong>Eastside Chair Co.</strong><div class="text-xs f-muted">Austin, TX &middot; 3 chairs</div></div><span class="f-status f-status-open">&#10003; Live</span></div><div class="py-2 flex justify-between"><div><strong>Velvet Blade</strong><div class="text-xs f-muted">Dallas, TX &middot; 4 chairs</div></div><span class="f-status f-status-open">&#10003; Live</span></div><div class="py-2 flex justify-between"><div><strong>Foundry Grooming</strong><div class="text-xs f-muted">Chicago, IL &middot; 2 chairs</div></div><span class="f-status">Onboarding</span></div></div>`],
+        ['2. Bookings', 'Admin', `<div class="divide-y" style="border-color:var(--f-border);"><div class="py-2 flex justify-between text-xs"><span><strong>BK-482910</strong> &middot; Eastside</span><span class="f-status f-status-open">Confirmed</span></div><div class="py-2 flex justify-between text-xs"><span><strong>BK-482908</strong> &middot; Velvet</span><span class="f-status f-status-danger">No-Show</span></div><div class="py-2 flex justify-between text-xs"><span><strong>BK-482904</strong> &middot; Foundry</span><span class="f-status">Completed</span></div></div>`],
+        ['3. Revenue & Ledger', 'Admin', `<div class="grid grid-cols-3 gap-2"><div class="p-2" style="border:1px solid var(--f-border);"><div class="text-xs f-muted">Volume</div><div class="f-display text-2xl font-bold">$14.2k</div></div><div class="p-2" style="border:1px solid var(--f-border);"><div class="text-xs f-muted">Held</div><div class="f-display text-2xl font-bold">$1,290</div></div><div class="p-2" style="border:1px solid var(--f-border);"><div class="text-xs f-muted">Refunded</div><div class="f-display text-2xl font-bold">$345</div></div></div><div class="text-xs f-muted">Append-only deposit ledger &middot; 19 sample events audited.</div>`],
+        ['4. Remove Shop', 'Admin', `<div class="p-3 space-y-1.5" style="border:1.5px solid var(--f-danger);background:var(--f-danger-bg);"><div class="font-bold" style="color:var(--f-danger);">Remove Eastside Chair Co.?</div><p class="text-xs">Soft-deletes the shop, logs an audit entry, and queues full refunds for <strong>3 future bookings ($45 total)</strong>.</p></div><div class="flex gap-2 mt-auto"><button class="f-btn f-btn-secondary flex-1">Cancel</button><button class="f-btn f-btn-danger flex-1">Remove &amp; refund 3</button></div>`],
+      ];
+
+      document.getElementById('clientScreens').innerHTML = client.map(([t, r, b]) => phone(t, r, b)).join('');
+      document.getElementById('barberScreens').innerHTML = barber.map(([t, r, b]) => phone(t, r, b)).join('');
+      document.getElementById('adminScreens').innerHTML = admin.map(([t, r, b]) => phone(t, r, b)).join('');
+    }
+
+    function setCmpSlot(i) {
+      document.getElementById('cmpSlider').value = i;
+      document.getElementById('cmpSlotReadout').textContent = `Selected: ${SLOTS[i]}`;
+    }
+    document.getElementById('cmpSlider').addEventListener('input', (e) => setCmpSlot(Number(e.target.value)));
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const active = b.dataset.tab === key;
+          b.className = `tab-btn f-btn ${active ? 'f-btn-primary' : 'f-btn-secondary'}`;
+        });
+        document.querySelectorAll('[data-panel]').forEach(p => {
+          p.classList.toggle('hidden', p.dataset.panel !== key);
+        });
+      });
+    });
+
+    document.getElementById('themeToggle').addEventListener('click', (e) => {
+      const root = document.documentElement;
+      const next = root.getAttribute('data-fade-mode') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-fade-mode', next);
+      e.target.textContent = next === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+      renderSwatches();
+    });
+
+    document.getElementById('stateSelect').addEventListener('change', (e) => {
+      previewState = e.target.value;
+      renderScreens();
+    });
+
+    renderSwatches();
+    renderScreens();
+  </script>
+</body>
+</html>

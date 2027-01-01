@@ -164,10 +164,11 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: var(--fade-radius-xs);
+  border-radius: var(--fade-radius-sm);
   border: var(--fade-stroke) solid var(--fade-border);
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.2;
   color: var(--fade-ink);
   background: var(--fade-surface-subtle);
 }

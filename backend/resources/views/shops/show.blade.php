@@ -69,7 +69,7 @@
             @if($shop->specialties->isNotEmpty())
                 <div style="display: flex; flex-wrap: wrap; gap: 6px;">
                     @foreach($shop->specialties as $spec)
-                        <span class="chip chip-active" style="margin: 0; cursor: default;">{{ $spec->name }}</span>
+                        <span class="fade-status">{{ $spec->name }}</span>
                     @endforeach
                 </div>
             @endif

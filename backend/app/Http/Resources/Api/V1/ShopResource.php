@@ -16,6 +16,9 @@ class ShopResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        /** @var array{next_label?: string|null, next_open_starts_at?: string|null, button_label?: string, booked_fraction?: float, min_price_minor?: int|null, min_deposit_minor?: int|null}|null $summary */
+        $summary = $this->getAttribute('availability_summary');
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -33,6 +36,12 @@ class ShopResource extends JsonResource
             'currency_code' => $this->currency_code,
             'free_cancellation_cutoff_minutes' => $this->free_cancellation_cutoff_minutes,
             'is_published' => $this->is_published,
+            'chairs_count' => isset($this->chairs_count) ? (int) $this->chairs_count : null,
+            'next_open_label' => $summary['next_label'] ?? null,
+            'next_open_starts_at' => $summary['next_open_starts_at'] ?? null,
+            'booked_fraction' => $summary['booked_fraction'] ?? null,
+            'min_price_minor' => $summary['min_price_minor'] ?? null,
+            'min_deposit_minor' => $summary['min_deposit_minor'] ?? null,
             'specialties' => SpecialtyResource::collection($this->whenLoaded('specialties')),
             'services' => ServiceResource::collection($this->whenLoaded('services')),
             'chairs' => ChairResource::collection($this->whenLoaded('chairs')),

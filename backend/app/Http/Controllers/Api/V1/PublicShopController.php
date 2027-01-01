@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\Shop;
 use App\Models\Specialty;
 use App\Services\AvailabilityService;
+use App\Services\ShopAvailabilitySummaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -28,7 +29,7 @@ class PublicShopController extends Controller
         return SpecialtyResource::collection($specialties);
     }
 
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, ShopAvailabilitySummaryService $summaryService): AnonymousResourceCollection
     {
         $validated = $request->validate([
             'city' => ['nullable', 'string', 'max:120'],
@@ -41,7 +42,12 @@ class PublicShopController extends Controller
 
         $query = Shop::query()
             ->where('is_published', true)
-            ->with(['specialties', 'photos']);
+            ->with([
+                'specialties',
+                'photos',
+                'services' => fn ($q) => $q->where('is_active', true),
+            ])
+            ->withCount(['chairs' => fn ($q) => $q->where('is_active', true)]);
 
         if (isset($validated['city']) && $validated['city'] !== '') {
             $city = strtolower((string) $validated['city']);
@@ -75,11 +81,16 @@ class PublicShopController extends Controller
         }
 
         $perPage = isset($validated['per_page']) ? (int) $validated['per_page'] : 20;
+        $shops = $query->orderBy('name')->paginate($perPage);
 
-        return ShopResource::collection($query->orderBy('name')->paginate($perPage));
+        foreach ($shops as $shop) {
+            $shop->setAttribute('availability_summary', $summaryService->summarize($shop));
+        }
+
+        return ShopResource::collection($shops);
     }
 
-    public function show(string $slug): ShopResource
+    public function show(string $slug, ShopAvailabilitySummaryService $summaryService): ShopResource
     {
         $shop = Shop::query()
             ->where('slug', $slug)
@@ -91,7 +102,10 @@ class PublicShopController extends Controller
                 'hours',
                 'photos',
             ])
+            ->withCount(['chairs' => fn ($q) => $q->where('is_active', true)])
             ->firstOrFail();
+
+        $shop->setAttribute('availability_summary', $summaryService->summarize($shop));
 
         return new ShopResource($shop);
     }

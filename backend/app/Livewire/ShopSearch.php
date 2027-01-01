@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Models\Shop;
 use App\Models\Specialty;
+use App\Services\ShopAvailabilitySummaryService;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -33,7 +34,7 @@ class ShopSearch extends Component
         $this->resetPage();
     }
 
-    public function render(): View
+    public function render(ShopAvailabilitySummaryService $summaryService): View
     {
         $query = Shop::query()
             ->where('is_published', true)
@@ -55,8 +56,16 @@ class ShopSearch extends Component
             $query->whereHas('specialties', fn ($q) => $q->where('slug', $slug));
         }
 
+        $shops = $query->paginate(12);
+        $shopMeta = [];
+
+        foreach ($shops as $shop) {
+            $shopMeta[$shop->id] = $summaryService->summarize($shop);
+        }
+
         return view('livewire.shop-search', [
-            'shops' => $query->paginate(12),
+            'shops' => $shops,
+            'shopMeta' => $shopMeta,
             'specialties' => Specialty::query()->orderBy('sort_order')->get(),
         ]);
     }

@@ -53,6 +53,11 @@ class ShopSummary {
     required this.currencyCode,
     required this.specialties,
     this.freeCancellationCutoffMinutes,
+    this.nextOpenLabel,
+    this.nextOpenStartsAtUtc,
+    this.bookedFraction,
+    this.minPriceMinor,
+    this.minDepositMinor,
     this.description,
     this.services = const [],
   });
@@ -66,6 +71,11 @@ class ShopSummary {
   final String timezone;
   final String currencyCode;
   final int? freeCancellationCutoffMinutes;
+  final String? nextOpenLabel;
+  final String? nextOpenStartsAtUtc;
+  final double? bookedFraction;
+  final int? minPriceMinor;
+  final int? minDepositMinor;
   final List<Specialty> specialties;
   final List<ShopServiceItem> services;
 
@@ -88,6 +98,11 @@ class ShopSummary {
       currencyCode: json['currency_code'] as String,
       freeCancellationCutoffMinutes:
           json['free_cancellation_cutoff_minutes'] as int?,
+      nextOpenLabel: json['next_open_label'] as String?,
+      nextOpenStartsAtUtc: json['next_open_starts_at'] as String?,
+      bookedFraction: (json['booked_fraction'] as num?)?.toDouble(),
+      minPriceMinor: json['min_price_minor'] as int?,
+      minDepositMinor: json['min_deposit_minor'] as int?,
       specialties: specs,
       services: svcs,
     );
