@@ -30,7 +30,7 @@ Route::middleware('guest')->group(function (): void {
         ->name('password.update');
 });
 
-Route::middleware('auth')->group(function (): void {
+Route::middleware('auth:web')->group(function (): void {
     Route::post('/logout', [WebAuthController::class, 'logout'])->name('web.logout');
     Route::get('/account', [WebAuthController::class, 'showAccount'])->name('web.account');
     Route::patch('/account', [WebAuthController::class, 'updateAccount'])->name('web.account.update');

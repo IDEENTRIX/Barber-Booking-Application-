@@ -32,6 +32,7 @@ class BarberPanelProvider extends PanelProvider
         return $panel
             ->id('barber')
             ->path('barber')
+            ->authGuard('barber')
             ->brandName('BarberBook Studio')
             ->defaultThemeMode(ThemeMode::Light)
             ->sidebarCollapsibleOnDesktop()

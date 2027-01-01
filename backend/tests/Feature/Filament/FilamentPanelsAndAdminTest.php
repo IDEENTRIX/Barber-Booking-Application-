@@ -32,22 +32,56 @@ class FilamentPanelsAndAdminTest extends TestCase
 
         Shop::factory()->for($owner, 'owner')->create();
 
-        $this->actingAs($client)->get('/admin')->assertForbidden();
-        $this->actingAs($client)->get('/barber')->assertForbidden();
+        $this->actingAs($client, 'admin')->get('/admin')->assertForbidden();
+        $this->actingAs($client, 'barber')->get('/barber')->assertForbidden();
 
-        $this->actingAs($barber)->get('/admin')->assertForbidden();
-        $this->actingAs($barber)->get('/barber')->assertOk();
+        $this->actingAs($barber, 'admin')->get('/admin')->assertForbidden();
+        $this->actingAs($barber, 'barber')->get('/barber')->assertOk();
 
-        $this->actingAs($owner)->get('/admin')->assertForbidden();
-        $this->actingAs($owner)->get('/barber')->assertOk();
-        $this->actingAs($owner)->get('/barber/billing-page')->assertOk();
-        $this->actingAs($owner)->get('/barber/shop-settings-page')->assertOk();
+        $this->actingAs($owner, 'admin')->get('/admin')->assertForbidden();
+        $this->actingAs($owner, 'barber')->get('/barber')->assertOk();
+        $this->actingAs($owner, 'barber')->get('/barber/billing-page')->assertOk();
+        $this->actingAs($owner, 'barber')->get('/barber/shop-settings-page')->assertOk();
 
-        $this->actingAs($admin)->get('/barber')->assertForbidden();
-        $this->actingAs($admin)->get('/admin')->assertOk();
-        $this->actingAs($admin)->get('/admin/shops')->assertOk();
-        $this->actingAs($admin)->get('/admin/bookings')->assertOk();
-        $this->actingAs($admin)->get('/admin/deposit-ledger-entries')->assertOk();
+        $this->actingAs($admin, 'barber')->get('/barber')->assertForbidden();
+        $this->actingAs($admin, 'admin')->get('/admin')->assertOk();
+        $this->actingAs($admin, 'admin')->get('/admin/shops')->assertOk();
+        $this->actingAs($admin, 'admin')->get('/admin/bookings')->assertOk();
+        $this->actingAs($admin, 'admin')->get('/admin/deposit-ledger-entries')->assertOk();
+    }
+
+    public function test_client_barber_and_admin_sessions_are_completely_isolated(): void
+    {
+        $client = User::factory()->client()->create();
+        $owner = User::factory()->shopOwner()->create();
+        $admin = User::factory()->admin()->create();
+        Shop::factory()->for($owner, 'owner')->create();
+
+        // All 3 roles logged in simultaneously on their own guard
+        $this->actingAs($client, 'web');
+        $this->actingAs($owner, 'barber');
+        $this->actingAs($admin, 'admin');
+
+        $this->get('/my-bookings')->assertOk();
+        $this->get('/barber')->assertOk();
+        $this->get('/admin')->assertOk();
+
+        // Logging out of Client (web) must NOT log out Barber or Admin
+        $this->post('/logout')->assertRedirect('/');
+
+        $this->assertFalse(auth('web')->check());
+        $this->assertTrue(auth('barber')->check());
+        $this->assertTrue(auth('admin')->check());
+        $this->get('/my-bookings')->assertRedirect('/login');
+        $this->get('/barber')->assertOk();
+        $this->get('/admin')->assertOk();
+
+        // Logging out of Barber must NOT log out Admin
+        $this->post('/barber/logout');
+        $this->assertFalse(auth('barber')->check());
+        $this->assertTrue(auth('admin')->check());
+        $this->get('/barber')->assertRedirect('/barber/login');
+        $this->get('/admin')->assertOk();
     }
 
     public function test_barber_panel_booking_query_is_isolated_per_shop(): void
@@ -61,7 +95,7 @@ class FilamentPanelsAndAdminTest extends TestCase
         Booking::factory()->create(['shop_id' => $shopB->id]);
 
         Filament::setCurrentPanel(Filament::getPanel('barber'));
-        $this->actingAs($ownerA);
+        $this->actingAs($ownerA, 'barber');
 
         $ids = BarberBookingResource::getEloquentQuery()->pluck('id')->all();
         $this->assertSame([$bookingA->id], $ids);

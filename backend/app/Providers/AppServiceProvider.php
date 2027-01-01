@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Contracts\SmsSenderInterface;
 use App\Contracts\StripeGatewayInterface;
+use App\Http\Controllers\Auth\PanelLogoutController;
 use App\Models\Booking;
 use App\Models\Chair;
 use App\Models\ScheduleException;
@@ -20,6 +21,7 @@ use App\Policies\ShopPolicy;
 use App\Policies\UserPolicy;
 use App\Services\StripeGateway;
 use App\Services\TwilioSmsSender;
+use Filament\Auth\Http\Controllers\LogoutController as FilamentLogoutController;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -39,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(StripeGatewayInterface::class, StripeGateway::class);
         $this->app->bind(SmsSenderInterface::class, TwilioSmsSender::class);
+        $this->app->bind(FilamentLogoutController::class, PanelLogoutController::class);
     }
 
     /**

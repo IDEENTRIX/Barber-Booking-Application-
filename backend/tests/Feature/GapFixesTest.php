@@ -125,15 +125,15 @@ class GapFixesTest extends TestCase
     public function test_barber_filament_new_pages_and_first_time_shop_setup_render(): void
     {
         $newOwner = User::factory()->shopOwner()->create();
-        $this->actingAs($newOwner)->get('/barber/shop-settings-page')->assertOk();
+        $this->actingAs($newOwner, 'barber')->get('/barber/shop-settings-page')->assertOk();
 
         $owner = User::factory()->shopOwner()->create();
         Shop::factory()->for($owner, 'owner')->create();
 
-        $this->actingAs($owner)->get('/barber')->assertOk();
-        $this->actingAs($owner)->get('/barber/hours-page')->assertOk();
-        $this->actingAs($owner)->get('/barber/schedule-exceptions')->assertOk();
-        $this->actingAs($owner)->get('/barber/shop-photos')->assertOk();
+        $this->actingAs($owner, 'barber')->get('/barber')->assertOk();
+        $this->actingAs($owner, 'barber')->get('/barber/hours-page')->assertOk();
+        $this->actingAs($owner, 'barber')->get('/barber/schedule-exceptions')->assertOk();
+        $this->actingAs($owner, 'barber')->get('/barber/shop-photos')->assertOk();
     }
 
     public function test_booking_flow_renders_stripe_elements_when_configured(): void
