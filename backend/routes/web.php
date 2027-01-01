@@ -11,7 +11,7 @@ Route::get('/cities/{city}', [ClientWebController::class, 'city'])->name('shops.
 Route::get('/shops/{slug}', [ClientWebController::class, 'showShop'])->name('shops.show');
 
 // Client web authentication
-Route::middleware('guest')->group(function (): void {
+Route::middleware('guest:web')->group(function (): void {
     Route::get('/login', [WebAuthController::class, 'showLogin'])->name('web.login');
     Route::post('/login', [WebAuthController::class, 'login'])
         ->middleware('throttle:auth-login')

@@ -24,14 +24,16 @@ class WebAuthController extends Controller
 
     public function login(Request $request): RedirectResponse
     {
+        $request->merge([
+            'email' => Str::lower(trim((string) $request->input('email', ''))),
+        ]);
+
         $credentials = $request->validate([
             'email' => ['required', 'string', 'email:rfc'],
             'password' => ['required', 'string'],
         ]);
 
-        $credentials['email'] = Str::lower((string) $credentials['email']);
-
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! Auth::guard('web')->attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withErrors(['email' => __('auth.failed')])
                 ->onlyInput('email');
@@ -39,7 +41,9 @@ class WebAuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('shops.index'));
+        return redirect()
+            ->intended(route('web.bookings'))
+            ->with('status', 'Signed in to your client portal.');
     }
 
     public function showRegister(): View
@@ -75,7 +79,7 @@ class WebAuthController extends Controller
             $this->syncPhoneOptOut($user->phone_e164, false);
         }
 
-        Auth::login($user);
+        Auth::guard('web')->login($user);
         $request->session()->regenerate();
 
         return redirect()->route('shops.index')->with('status', 'Account created. Welcome to BarberBook!');
@@ -191,7 +195,7 @@ class WebAuthController extends Controller
             $this->syncPhoneOptOut($user->phone_e164, false);
         }
 
-        Auth::logout();
+        Auth::guard('web')->logout();
         $user->anonymizeAndSoftDelete();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
