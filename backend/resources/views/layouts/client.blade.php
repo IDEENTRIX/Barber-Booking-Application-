@@ -738,17 +738,17 @@
             </a>
             <nav class="main-nav" aria-label="Main navigation">
                 <a href="{{ route('shops.index') }}" class="{{ request()->routeIs('shops.*') ? 'is-active' : '' }}">Directory</a>
-                @auth
+                @auth('web')
                     <a href="{{ route('web.bookings') }}" class="{{ request()->routeIs('web.bookings*') ? 'is-active' : '' }}">My Bookings</a>
                     <a href="{{ route('web.payments') }}" class="{{ request()->routeIs('web.payments*') ? 'is-active' : '' }}">Payments</a>
                     <a href="{{ route('web.account') }}" class="{{ request()->routeIs('web.account*') ? 'is-active' : '' }}">Account</a>
-                    @if(auth()->user()->role->canAccessBarberDashboard())
+                    @if(auth('web')->user()->role->canAccessBarberDashboard())
                         <a class="nav-pill" href="/barber">Barber Studio</a>
                     @endif
-                    @if(auth()->user()->isAdmin())
+                    @if(auth('web')->user()->isAdmin())
                         <a class="nav-pill" href="/admin">Admin Dashboard</a>
                     @endif
-                    <span class="nav-role-chip" title="Signed in as {{ auth()->user()->email }}">{{ auth()->user()->role->label() }}</span>
+                    <span class="nav-role-chip" title="Signed in as {{ auth('web')->user()->email }}">{{ auth('web')->user()->role->label() }}</span>
                     <form class="nav-logout-form" method="POST" action="{{ route('web.logout') }}">
                         @csrf
                         <button type="submit" class="nav-signout">Sign out</button>

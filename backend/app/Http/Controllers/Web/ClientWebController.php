@@ -103,13 +103,13 @@ class ClientWebController extends Controller
             if (in_array($payment->status, [PaymentStatus::Succeeded, PaymentStatus::Refunded, PaymentStatus::Disputed], true)) {
                 $totalPaidMinor += $payment->amount_minor;
             }
-            if ($payment->status === PaymentStatus::Refunded || $payment->booking->deposit_status === DepositStatus::Refunded) {
+            if ($payment->status === PaymentStatus::Refunded || ($payment->status === PaymentStatus::Succeeded && $payment->booking->deposit_status === DepositStatus::Refunded)) {
                 $totalRefundedMinor += $payment->amount_minor;
             }
-            if ($payment->booking->deposit_status === DepositStatus::Paid) {
+            if ($payment->status === PaymentStatus::Succeeded && $payment->booking->deposit_status === DepositStatus::Paid) {
                 $heldMinor += $payment->amount_minor;
             }
-            if ($payment->booking->deposit_status === DepositStatus::Kept) {
+            if ($payment->status === PaymentStatus::Succeeded && $payment->booking->deposit_status === DepositStatus::Kept) {
                 $keptMinor += $payment->amount_minor;
             }
         }

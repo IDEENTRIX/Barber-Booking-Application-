@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\BookingStatus;
+use App\Enums\DepositStatus;
 use App\Jobs\IssueDepositRefundJob;
 use App\Models\Booking;
 use App\Models\PlatformAuditLog;
@@ -50,6 +51,7 @@ class RemoveShopAction
 
             foreach ($futureBookings as $booking) {
                 $bookingRefs[] = $booking->booking_ref;
+                $wasPaid = $booking->deposit_minor_snapshot > 0 && $booking->deposit_status === DepositStatus::Paid;
 
                 $this->stateMachine->transition(
                     $booking,
@@ -59,7 +61,9 @@ class RemoveShopAction
                     $reason ?? 'Shop removed by platform admin',
                 );
 
-                if ($booking->deposit_minor_snapshot > 0) {
+                if ($wasPaid) {
+                    $booking->deposit_status = DepositStatus::RefundPending;
+                    $booking->save();
                     IssueDepositRefundJob::dispatch($booking->id, 'admin_shop_removal')->afterCommit();
                     $refundedCount++;
                 }
