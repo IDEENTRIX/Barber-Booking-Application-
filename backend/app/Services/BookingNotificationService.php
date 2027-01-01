@@ -11,6 +11,7 @@ use App\Models\NotificationLog;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 
 class BookingNotificationService
 {
@@ -96,7 +97,9 @@ class BookingNotificationService
             $destination = $this->maskDestination($booking, $recipient, $type, $channel);
 
             try {
-                $log = NotificationLog::query()->create([
+                // Nested transaction creates a SAVEPOINT on PostgreSQL so a unique violation
+                // does not abort the enclosing transaction.
+                $log = DB::transaction(fn (): NotificationLog => NotificationLog::query()->create([
                     'booking_id' => $booking->id,
                     'recipient_user_id' => $recipient?->id,
                     'notification_type' => $type,
@@ -105,7 +108,7 @@ class BookingNotificationService
                     'destination_masked' => $destination,
                     'scheduled_for' => $scheduledFor,
                     'status' => $isPastDue ? NotificationStatus::SkippedPastDue : NotificationStatus::Queued,
-                ]);
+                ]));
             } catch (UniqueConstraintViolationException) {
                 // Already scheduled/sent for this booking + type + channel + schedule version
                 continue;

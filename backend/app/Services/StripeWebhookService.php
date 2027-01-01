@@ -43,14 +43,16 @@ class StripeWebhookService
         }
 
         try {
-            $webhookEvent = StripeWebhookEvent::query()->create([
+            // Nested transaction creates a SAVEPOINT on PostgreSQL so duplicate webhooks
+            // do not abort the enclosing transaction.
+            $webhookEvent = DB::transaction(fn (): StripeWebhookEvent => StripeWebhookEvent::query()->create([
                 'stripe_event_id' => $eventId,
                 'event_type' => $eventType,
                 'source' => $source,
                 'payload' => $event,
                 'status' => 'pending',
                 'received_at' => now('UTC')->toImmutable(),
-            ]);
+            ]));
         } catch (UniqueConstraintViolationException) {
             return 'duplicate';
         }

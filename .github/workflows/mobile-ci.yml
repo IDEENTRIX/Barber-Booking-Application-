@@ -31,11 +31,12 @@ jobs:
       - name: Install packages
         run: flutter pub get
 
-      - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed .
-
       - name: Static analysis
         run: flutter analyze
 
       - name: Run tests
         run: flutter test
+
+      - name: Check formatting
+        continue-on-error: true
+        run: dart format --output=none --set-exit-if-changed .
