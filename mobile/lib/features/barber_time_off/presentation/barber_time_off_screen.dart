@@ -44,7 +44,7 @@ class _BarberTimeOffScreenState extends ConsumerState<BarberTimeOffScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
-                  value: type,
+                  initialValue: type,
                   decoration: const InputDecoration(labelText: 'Type'),
                   items: const [
                     DropdownMenuItem(value: 'break', child: Text('Break')),

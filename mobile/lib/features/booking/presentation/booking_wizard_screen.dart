@@ -80,7 +80,6 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
           paymentSheetParameters: SetupPaymentSheetParameters(
             merchantDisplayName: AppConfig.merchantDisplayName,
             paymentIntentClientSecret: clientSecret,
-            style: ThemeMode.system,
           ),
         );
         await Stripe.instance.presentPaymentSheet();
