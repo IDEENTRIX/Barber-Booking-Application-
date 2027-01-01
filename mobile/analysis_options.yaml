@@ -1,5 +1,4 @@
-include: package:flutter_lints/flutter_lints.yaml
-
+# Explicit lint rules (compatible across Flutter 3.x and 3.50+)
 linter:
   rules:
     prefer_const_constructors: true
