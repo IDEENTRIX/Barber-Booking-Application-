@@ -25,12 +25,17 @@ use Illuminate\Support\Carbon;
  * @property int $price_minor_snapshot
  * @property int $deposit_minor_snapshot
  * @property string $currency_code
+ * @property int|null $cancellation_cutoff_minutes_snapshot
+ * @property Carbon|CarbonImmutable|null $policy_accepted_at
  * @property Carbon|CarbonImmutable $starts_at
  * @property Carbon|CarbonImmutable $ends_at
  * @property string $shop_timezone_snapshot
  * @property BookingStatus $status
  * @property DepositStatus $deposit_status
  * @property Carbon|CarbonImmutable|null $hold_expires_at
+ * @property int $reschedule_count
+ * @property Carbon|CarbonImmutable|null $last_rescheduled_at
+ * @property string|null $last_rescheduled_by_role
  * @property string $client_name_snapshot
  * @property string $client_email_snapshot
  * @property string|null $client_phone_snapshot
@@ -56,6 +61,13 @@ class Booking extends Model
     use HasFactory;
 
     /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'reschedule_count' => 0,
+    ];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -64,17 +76,61 @@ class Booking extends Model
             'duration_minutes_snapshot' => 'integer',
             'price_minor_snapshot' => 'integer',
             'deposit_minor_snapshot' => 'integer',
+            'cancellation_cutoff_minutes_snapshot' => 'integer',
+            'policy_accepted_at' => 'immutable_datetime',
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'status' => BookingStatus::class,
             'deposit_status' => DepositStatus::class,
             'hold_expires_at' => 'immutable_datetime',
+            'reschedule_count' => 'integer',
+            'last_rescheduled_at' => 'immutable_datetime',
             'confirmed_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
             'no_show_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',
             'expired_at' => 'immutable_datetime',
         ];
+    }
+
+    public function cancellationCutoffAtUtc(): ?CarbonImmutable
+    {
+        if ($this->cancellation_cutoff_minutes_snapshot === null || $this->cancellation_cutoff_minutes_snapshot === 0) {
+            return null;
+        }
+
+        return CarbonImmutable::instance($this->starts_at)
+            ->utc()
+            ->subMinutes($this->cancellation_cutoff_minutes_snapshot);
+    }
+
+    public function isWithinFreeCancellationWindow(?CarbonImmutable $nowUtc = null): bool
+    {
+        if ($this->cancellation_cutoff_minutes_snapshot === null) {
+            return true;
+        }
+
+        if ($this->cancellation_cutoff_minutes_snapshot === 0) {
+            return false;
+        }
+
+        $cutoffAt = $this->cancellationCutoffAtUtc();
+        if ($cutoffAt === null) {
+            return true;
+        }
+
+        $now = ($nowUtc ?? CarbonImmutable::now('UTC'))->utc();
+
+        return $now->lt($cutoffAt);
+    }
+
+    public function canClientReschedule(?CarbonImmutable $nowUtc = null): bool
+    {
+        if (! in_array($this->status, [BookingStatus::Booked, BookingStatus::Confirmed], true)) {
+            return false;
+        }
+
+        return $this->isWithinFreeCancellationWindow($nowUtc);
     }
 
     public function getRouteKeyName(): string
@@ -120,5 +176,13 @@ class Booking extends Model
     public function statusHistory(): HasMany
     {
         return $this->hasMany(BookingStatusHistory::class)->orderBy('created_at')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<BookingReschedule, $this>
+     */
+    public function reschedules(): HasMany
+    {
+        return $this->hasMany(BookingReschedule::class)->orderBy('created_at')->orderBy('id');
     }
 }

@@ -3,9 +3,13 @@
 namespace App\Filament\Barber\Resources\ScheduleExceptionResource\Pages;
 
 use App\Filament\Barber\Resources\ScheduleExceptionResource;
+use App\Models\Chair;
+use App\Models\ScheduleException;
 use App\Models\User;
+use App\Services\ScheduleExceptionConflictService;
+use Carbon\CarbonImmutable;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
@@ -21,18 +25,66 @@ class CreateScheduleException extends CreateRecord
     {
         /** @var User $user */
         $user = Auth::user();
-        $shop = $user->ownedShop()->firstOrFail();
 
-        if (! empty($data['chair_id']) && ! $shop->chairs()->whereKey((int) $data['chair_id'])->exists()) {
-            throw ValidationException::withMessages([
-                'chair_id' => 'Selected chair does not belong to your shop.',
-            ]);
+        if ($user->isShopOwner()) {
+            $shop = $user->ownedShop()->firstOrFail();
+
+            if (! empty($data['chair_id']) && ! $shop->chairs()->whereKey((int) $data['chair_id'])->exists()) {
+                throw ValidationException::withMessages([
+                    'chair_id' => 'Selected chair does not belong to your shop.',
+                ]);
+            }
+
+            $data['shop_id'] = $shop->id;
+        } else {
+            if (empty($data['chair_id'])) {
+                throw ValidationException::withMessages([
+                    'chair_id' => 'Please select one of your assigned chairs.',
+                ]);
+            }
+
+            /** @var Chair|null $chair */
+            $chair = $user->assignedChairs()->with('shop')->whereKey((int) $data['chair_id'])->first();
+            if ($chair === null) {
+                throw ValidationException::withMessages([
+                    'chair_id' => 'You can only block time off on your assigned chair.',
+                ]);
+            }
+
+            $data['shop_id'] = $chair->shop_id;
         }
 
-        $data['shop_id'] = $shop->id;
-        $data['starts_at'] = Carbon::parse((string) $data['starts_at'])->utc();
-        $data['ends_at'] = Carbon::parse((string) $data['ends_at'])->utc();
+        $data['created_by_user_id'] = $user->id;
+        $data['starts_at'] = CarbonImmutable::parse((string) $data['starts_at'])->utc();
+        $data['ends_at'] = CarbonImmutable::parse((string) $data['ends_at'])->utc();
 
         return $data;
+    }
+
+    protected function afterCreate(): void
+    {
+        /** @var ScheduleException $exception */
+        $exception = $this->record;
+        $exception->loadMissing('shop');
+
+        $conflicts = app(ScheduleExceptionConflictService::class)->findConflicts(
+            $exception->shop,
+            CarbonImmutable::instance($exception->starts_at)->utc(),
+            CarbonImmutable::instance($exception->ends_at)->utc(),
+            $exception->chair_id,
+        );
+
+        if ($conflicts->isEmpty()) {
+            return;
+        }
+
+        $refs = $conflicts->pluck('booking_ref')->implode(', ');
+
+        Notification::make()
+            ->title("Time off saved with {$conflicts->count()} conflicting booking(s)")
+            ->body("Existing bookings were NOT cancelled: {$refs}. Please reschedule or cancel them manually.")
+            ->warning()
+            ->persistent()
+            ->send();
     }
 }

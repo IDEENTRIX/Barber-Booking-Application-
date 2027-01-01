@@ -54,6 +54,64 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
     }
   }
 
+  Future<void> _reschedule(BookingRecord b) async {
+    final chairCtrl = TextEditingController(text: '${b.chairId}');
+    final startsCtrl = TextEditingController(text: b.startsAtUtc);
+    final reasonCtrl = TextEditingController();
+
+    final submit = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Reschedule ${b.bookingRef}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: chairCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Chair ID'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: startsCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'New start (UTC ISO-8601)',
+                  hintText: '2027-01-15T14:00:00Z',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: reasonCtrl,
+                decoration: const InputDecoration(labelText: 'Reason (optional)'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Move slot')),
+        ],
+      ),
+    );
+    if (submit != true) return;
+
+    try {
+      await ref.read(barberRepositoryProvider).rescheduleBooking(
+            b.bookingRef,
+            chairId: int.tryParse(chairCtrl.text.trim()) ?? b.chairId,
+            startsAtUtc: startsCtrl.text.trim(),
+            reason: reasonCtrl.text.trim().isEmpty ? null : reasonCtrl.text.trim(),
+          );
+      if (!mounted) return;
+      setState(() => _banner = 'Rescheduled ${b.bookingRef}; deposit carried over.');
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -104,7 +162,8 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
                               const SizedBox(height: 4),
                               Text('${b.localStartsAt} (${b.shopTimezone})'),
                               Text(
-                                'Status: ${b.status} · Deposit: ${MoneyFormatter.format(b.depositMinor, b.currencyCode)} (${b.depositStatus})',
+                                'Status: ${b.status} · Deposit: ${MoneyFormatter.format(b.depositMinor, b.currencyCode)} (${b.depositStatus})'
+                                '${b.rescheduleCount > 0 ? ' · Moved ${b.rescheduleCount}x' : ''}',
                               ),
                               if (isActive) ...[
                                 const SizedBox(height: 10),
@@ -117,6 +176,10 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
                                         onPressed: () => _act(b, 'confirm', 'Confirm'),
                                         child: const Text('Confirm'),
                                       ),
+                                    OutlinedButton(
+                                      onPressed: () => _reschedule(b),
+                                      child: const Text('Reschedule'),
+                                    ),
                                     FilledButton.tonal(
                                       onPressed: () => _act(b, 'complete', 'Complete'),
                                       child: const Text('Complete'),

@@ -53,8 +53,10 @@ class BookingNotificationMail extends Mailable
             NotificationType::Reminder24hClient => 'Reminder: appointment tomorrow',
             NotificationType::Reminder2hClient => 'Reminder: appointment in 2 hours',
             NotificationType::BookingCancelledClient => 'Booking cancelled',
+            NotificationType::BookingRescheduledClient => 'Booking rescheduled',
             NotificationType::NewBookingBarber => 'New booking received',
             NotificationType::CancelledBookingBarber => 'Booking cancelled by client/shop',
+            NotificationType::RescheduledBookingBarber => 'Booking rescheduled',
         };
     }
 
@@ -66,9 +68,11 @@ class BookingNotificationMail extends Mailable
             NotificationType::BookingConfirmedClient => "Your appointment at {$shopName} is confirmed.",
             NotificationType::Reminder24hClient => "Friendly reminder about your upcoming appointment at {$shopName}.",
             NotificationType::Reminder2hClient => "Your appointment at {$shopName} starts in about 2 hours.",
-            NotificationType::BookingCancelledClient => "Your appointment at {$shopName} has been cancelled. If a deposit was paid, a full refund has been initiated.",
+            NotificationType::BookingCancelledClient => "Your appointment at {$shopName} has been cancelled. Check your booking details for your deposit refund or cut-off policy outcome.",
+            NotificationType::BookingRescheduledClient => "Your appointment at {$shopName} has been moved to a new time. Your existing deposit carries over with no additional charge.",
             NotificationType::NewBookingBarber => "A new appointment has been booked at {$shopName}.",
             NotificationType::CancelledBookingBarber => "An appointment at {$shopName} has been cancelled.",
+            NotificationType::RescheduledBookingBarber => "An appointment at {$shopName} has been rescheduled to a new slot.",
         };
     }
 }

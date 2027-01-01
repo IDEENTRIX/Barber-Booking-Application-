@@ -32,8 +32,8 @@ class BookingsChartWidget extends ChartWidget
                 [
                     'label' => 'Bookings',
                     'data' => $counts,
-                    'borderColor' => '#d4af6a',
-                    'backgroundColor' => 'rgba(212, 175, 106, 0.2)',
+                    'borderColor' => '#0b5fa5',
+                    'backgroundColor' => 'rgba(11, 95, 165, 0.14)',
                     'fill' => true,
                     'tension' => 0.35,
                 ],

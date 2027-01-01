@@ -31,6 +31,7 @@ class ShopResource extends JsonResource
             'longitude' => $this->longitude !== null ? (float) $this->longitude : null,
             'timezone' => $this->timezone,
             'currency_code' => $this->currency_code,
+            'free_cancellation_cutoff_minutes' => $this->free_cancellation_cutoff_minutes,
             'is_published' => $this->is_published,
             'specialties' => SpecialtyResource::collection($this->whenLoaded('specialties')),
             'services' => ServiceResource::collection($this->whenLoaded('services')),

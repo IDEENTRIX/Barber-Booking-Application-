@@ -2,11 +2,13 @@
 
 namespace App\Filament\Barber\Resources;
 
+use App\Enums\ExceptionType;
 use App\Filament\Barber\Resources\ScheduleExceptionResource\Pages;
 use App\Models\ScheduleException;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -35,7 +37,15 @@ class ScheduleExceptionResource extends Resource
         /** @var User|null $user */
         $user = Auth::user();
 
-        return $user !== null && $user->isShopOwner() && $user->ownedShop()->exists();
+        if ($user === null) {
+            return false;
+        }
+
+        if ($user->isShopOwner()) {
+            return $user->ownedShop()->exists();
+        }
+
+        return $user->isBarber() && $user->assignedChairs()->exists();
     }
 
     /**
@@ -46,28 +56,61 @@ class ScheduleExceptionResource extends Resource
         $query = ScheduleException::query()->with(['chair']);
         /** @var User|null $user */
         $user = Auth::user();
-        $shop = $user?->ownedShop()->first();
 
-        return $shop !== null
-            ? $query->where('shop_id', $shop->id)
-            : $query->whereRaw('1 = 0');
+        if ($user === null) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        if ($user->isShopOwner()) {
+            $shop = $user->ownedShop()->first();
+
+            return $shop !== null
+                ? $query->where('shop_id', $shop->id)
+                : $query->whereRaw('1 = 0');
+        }
+
+        $chairIds = $user->assignedChairs()->pluck('id');
+
+        return $query->whereIn('chair_id', $chairIds);
     }
 
     public static function form(Schema $schema): Schema
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        $isOwner = $user !== null && $user->isShopOwner();
+
         return $schema->components([
             Select::make('chair_id')
-                ->label('Chair (leave blank for whole shop)')
-                ->nullable()
-                ->options(function (): array {
-                    /** @var User|null $user */
-                    $user = Auth::user();
-                    $shop = $user?->ownedShop()->first();
+                ->label($isOwner ? 'Chair (leave blank for whole shop)' : 'Chair')
+                ->nullable($isOwner)
+                ->required(! $isOwner)
+                ->options(function () use ($isOwner): array {
+                    /** @var User|null $currentUser */
+                    $currentUser = Auth::user();
+                    if ($currentUser === null) {
+                        return [];
+                    }
 
-                    return $shop !== null
-                        ? $shop->chairs()->pluck('display_name', 'id')->all()
-                        : [];
+                    if ($isOwner) {
+                        $shop = $currentUser->ownedShop()->first();
+
+                        return $shop !== null
+                            ? $shop->chairs()->pluck('display_name', 'id')->all()
+                            : [];
+                    }
+
+                    return $currentUser->assignedChairs()->pluck('display_name', 'id')->all();
                 }),
+            Select::make('exception_type')
+                ->label('Type')
+                ->required()
+                ->default(ExceptionType::Blocked->value)
+                ->options(
+                    collect(ExceptionType::cases())
+                        ->mapWithKeys(fn (ExceptionType $t): array => [$t->value => $t->label()])
+                        ->all()
+                ),
             DateTimePicker::make('starts_at')->label('Starts (UTC)')->required(),
             DateTimePicker::make('ends_at')->label('Ends (UTC)')->required()->after('starts_at'),
             Toggle::make('is_closed')->default(true),
@@ -80,6 +123,10 @@ class ScheduleExceptionResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('chair.display_name')->label('Chair')->placeholder('Whole shop'),
+                TextColumn::make('exception_type')
+                    ->label('Type')
+                    ->badge()
+                    ->formatStateUsing(fn (ExceptionType $state): string => $state->label()),
                 TextColumn::make('starts_at')->dateTime('M j, Y g:i A T')->sortable(),
                 TextColumn::make('ends_at')->dateTime('M j, Y g:i A T'),
                 IconColumn::make('is_closed')->boolean(),
@@ -87,6 +134,7 @@ class ScheduleExceptionResource extends Resource
             ])
             ->defaultSort('starts_at', 'desc')
             ->recordActions([
+                EditAction::make(),
                 DeleteAction::make(),
             ]);
     }
@@ -96,6 +144,7 @@ class ScheduleExceptionResource extends Resource
         return [
             'index' => Pages\ListScheduleExceptions::route('/'),
             'create' => Pages\CreateScheduleException::route('/create'),
+            'edit' => Pages\EditScheduleException::route('/{record}/edit'),
         ];
     }
 }

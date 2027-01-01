@@ -36,61 +36,87 @@
 @endpush
 
 @section('content')
-    <p class="muted" style="margin-top: 0; font-size: 0.88rem;">
-        <a href="{{ route('shops.index') }}" style="color: var(--muted); text-decoration: none;">Explore</a>
-        <span style="margin: 0 6px;">/</span>
-        <a href="{{ route('shops.city', \Illuminate\Support\Str::slug($shop->city)) }}" style="color: var(--muted); text-decoration: none;">{{ $shop->city }}</a>
-        <span style="margin: 0 6px;">/</span>
-        <span style="color: var(--text);">{{ $shop->name }}</span>
-    </p>
+    <nav aria-label="Breadcrumb" class="mono" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-mute); margin-bottom: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+        <a href="{{ route('shops.index') }}" style="text-decoration: none; color: var(--ink-mute);">Directory</a>
+        <span>/</span>
+        <a href="{{ route('shops.city', \Illuminate\Support\Str::slug($shop->city)) }}" style="text-decoration: none; color: var(--ink-mute);">{{ $shop->city }}</a>
+        <span>/</span>
+        <span style="color: var(--ink);">{{ $shop->name }}</span>
+    </nav>
 
-    <section class="hero" style="padding: 40px 36px; margin-bottom: 24px; background: linear-gradient(105deg, rgba(11,11,14,0.92), rgba(11,11,14,0.6)), url('/images/shop-fade.jpg') center/cover no-repeat;">
-        <div class="hero-eyebrow">{{ $shop->city }}{{ $shop->region ? ', '.$shop->region : '' }}</div>
-        <h1 style="font-size: clamp(1.9rem, 3.6vw, 2.8rem); margin-bottom: 8px;">{{ $shop->name }}</h1>
-        <p style="margin-bottom: 14px; font-size: 0.98rem;">
-            {{ $shop->address_line1 }}, {{ $shop->city }}{{ $shop->region ? ', '.$shop->region : '' }} {{ $shop->postal_code }}
-            · {{ $shop->timezone }}
-        </p>
-        @if($shop->specialties->isNotEmpty())
+    <section style="border: 1px solid var(--ink); background: var(--surface); margin-bottom: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); overflow: hidden;">
+        <div style="padding: 36px 34px; display: flex; flex-direction: column; justify-content: space-between; gap: 22px;">
             <div>
-                @foreach($shop->specialties as $spec)
-                    <span class="chip chip-active" style="cursor: default;">{{ $spec->name }}</span>
-                @endforeach
+                <div class="eyebrow" style="margin-bottom: 12px;">{{ $shop->city }}{{ $shop->region ? ', '.$shop->region : '' }}</div>
+                <h1 class="serif" style="font-size: clamp(2.4rem, 4.4vw, 3.6rem); line-height: 0.98; margin: 0 0 14px;">{{ $shop->name }}</h1>
+                <p style="margin: 0; font-size: 0.96rem; color: var(--ink-soft);">
+                    {{ $shop->address_line1 }}, {{ $shop->city }}{{ $shop->region ? ', '.$shop->region : '' }} {{ $shop->postal_code }}
+                </p>
+                <p class="mono" style="margin: 6px 0 0; font-size: 0.72rem; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.08em;">
+                    Timezone: {{ $shop->timezone }}
+                </p>
+                <p class="mono" style="margin: 8px 0 0; font-size: 0.72rem; color: var(--forest); text-transform: uppercase; letter-spacing: 0.06em;">
+                    @if($shop->free_cancellation_cutoff_minutes === null)
+                        Policy: Free cancellation &amp; reschedule anytime before appointment
+                    @elseif($shop->free_cancellation_cutoff_minutes === 0)
+                        Policy: Deposits are non-refundable on client cancellation
+                    @else
+                        Policy: Free cancel &amp; reschedule up to {{ round($shop->free_cancellation_cutoff_minutes / 60, 1) }}h before start
+                    @endif
+                </p>
             </div>
-        @endif
+
+            @if($shop->specialties->isNotEmpty())
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                    @foreach($shop->specialties as $spec)
+                        <span class="chip chip-active" style="margin: 0; cursor: default;">{{ $spec->name }}</span>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        <div style="min-height: 270px; background: url('/images/atelier-station.jpg') center/cover no-repeat, linear-gradient(135deg, #dcd5c6, #bfb5a2); border-left: 1px solid var(--rule); position: relative;">
+            <span class="tag-mono" style="position: absolute; top: 16px; right: 16px;">Verified Atelier</span>
+        </div>
     </section>
 
-    <div style="display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); align-items: start;">
-        <div style="display: grid; gap: 20px;">
+    <div style="display: grid; gap: 32px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); align-items: start;">
+        <div style="display: grid; gap: 24px;">
             @if($shop->description)
                 <div class="card">
-                    <h2 style="margin: 0 0 8px; font-size: 1.35rem;">About the Shop</h2>
-                    <p class="muted" style="margin: 0;">{{ $shop->description }}</p>
+                    <div class="eyebrow" style="margin-bottom: 10px;">Editorial Note</div>
+                    <h2 class="serif" style="margin: 0 0 10px; font-size: 1.8rem; line-height: 1.05;">About the Shop</h2>
+                    <p style="margin: 0; color: var(--ink-soft); font-size: 0.96rem;">{{ $shop->description }}</p>
                 </div>
             @endif
 
             <div class="card">
-                <h2 style="margin: 0 0 12px; font-size: 1.35rem;">Services &amp; Deposits</h2>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--ink); margin-bottom: 6px;">
+                    <h2 class="serif" style="margin: 0; font-size: 1.9rem; line-height: 1;">Service Menu</h2>
+                    <span class="mono" style="font-size: 0.7rem; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.1em;">
+                        {{ $shop->services->count() }} {{ \Illuminate\Support\Str::plural('service', $shop->services->count()) }}
+                    </span>
+                </div>
+
                 @forelse($shop->services as $svc)
-                    <div style="padding: 16px 0; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 14px;">
-                        <div>
-                            <strong style="font-size: 1rem; color: var(--text);">{{ $svc->name }}</strong>
-                            @if($svc->description)
-                                <div class="muted" style="font-size: 0.85rem; margin-top: 2px;">{{ $svc->description }}</div>
-                            @endif
-                            <div class="muted" style="font-size: 0.82rem; margin-top: 4px;">
-                                {{ $svc->duration_minutes }} min · Deposit
-                                <span style="color: var(--accent); font-weight: 600;">{{ \App\Support\MoneyFormatter::format($svc->deposit_minor, $svc->currency_code) }}</span>
-                            </div>
-                        </div>
-                        <div style="text-align: right; white-space: nowrap;">
-                            <strong class="serif" style="font-size: 1.25rem; color: var(--accent);">
+                    <div style="padding: 16px 0; border-bottom: 1px solid var(--rule);">
+                        <div class="menu-row" style="padding: 0; border-bottom: 0;">
+                            <strong style="font-size: 1.02rem; font-weight: 600; color: var(--ink);">{{ $svc->name }}</strong>
+                            <span class="menu-leader" aria-hidden="true"></span>
+                            <span class="mono" style="font-size: 0.98rem; font-weight: 600; color: var(--ink); white-space: nowrap;">
                                 {{ \App\Support\MoneyFormatter::format($svc->price_minor, $svc->currency_code) }}
-                            </strong>
+                            </span>
+                        </div>
+                        @if($svc->description)
+                            <div style="font-size: 0.87rem; color: var(--ink-soft); margin-top: 4px;">{{ $svc->description }}</div>
+                        @endif
+                        <div class="mono" style="font-size: 0.72rem; color: var(--ink-mute); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.06em;">
+                            {{ $svc->duration_minutes }} min &middot; No-show deposit
+                            <span style="color: var(--accent); font-weight: 600;">{{ \App\Support\MoneyFormatter::format($svc->deposit_minor, $svc->currency_code) }}</span>
                         </div>
                     </div>
                 @empty
-                    <p class="muted">No active services listed yet.</p>
+                    <p class="muted" style="margin: 18px 0 4px;">No active services listed yet.</p>
                 @endforelse
             </div>
 
@@ -99,14 +125,17 @@
                     $dayNames = [0 => 'Sunday', 1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday', 6 => 'Saturday'];
                 @endphp
                 <div class="card">
-                    <h2 style="margin: 0 0 12px; font-size: 1.35rem;">Opening Hours</h2>
+                    <div style="padding-bottom: 12px; border-bottom: 1px solid var(--ink); margin-bottom: 8px;">
+                        <h2 class="serif" style="margin: 0; font-size: 1.9rem; line-height: 1;">Opening Hours</h2>
+                    </div>
                     @foreach($shop->hours as $hour)
-                        <div style="display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem;">
-                            <span class="muted">{{ $dayNames[$hour->day_of_week] ?? '' }}</span>
+                        <div class="menu-row" style="padding: 10px 0; font-size: 0.92rem;">
+                            <span style="color: var(--ink-soft);">{{ $dayNames[$hour->day_of_week] ?? '' }}</span>
+                            <span class="menu-leader" aria-hidden="true"></span>
                             @if($hour->is_closed)
-                                <span class="muted">Closed</span>
+                                <span class="mono" style="font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-mute);">Closed</span>
                             @else
-                                <span>{{ substr((string) $hour->open_time, 0, 5) }} – {{ substr((string) $hour->close_time, 0, 5) }}</span>
+                                <span class="mono" style="font-size: 0.84rem; color: var(--ink);">{{ substr((string) $hour->open_time, 0, 5) }} – {{ substr((string) $hour->close_time, 0, 5) }}</span>
                             @endif
                         </div>
                     @endforeach
@@ -114,7 +143,7 @@
             @endif
         </div>
 
-        <div style="position: sticky; top: 88px;">
+        <div style="position: sticky; top: 92px;">
             <livewire:booking-flow :shop="$shop" />
         </div>
     </div>

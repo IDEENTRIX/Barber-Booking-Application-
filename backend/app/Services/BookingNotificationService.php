@@ -53,6 +53,35 @@ class BookingNotificationService
         $this->enqueueBothChannels($booking, $barberRecipient, NotificationType::CancelledBookingBarber, $now, $now);
     }
 
+    public function scheduleBookingRescheduled(Booking $booking): void
+    {
+        $booking->loadMissing(['shop.owner', 'chair.barber', 'client']);
+        $now = CarbonImmutable::now('UTC');
+        $startsAt = CarbonImmutable::instance($booking->starts_at)->utc();
+        $barberRecipient = $booking->chair->barber ?? $booking->shop->owner;
+
+        // Notify both sides immediately at the new schedule version
+        $this->enqueueBothChannels($booking, $booking->client, NotificationType::BookingRescheduledClient, $now, $now);
+        $this->enqueueBothChannels($booking, $barberRecipient, NotificationType::RescheduledBookingBarber, $now, $now);
+
+        // Schedule fresh reminders anchored to the new appointment time
+        $this->enqueueBothChannels(
+            $booking,
+            $booking->client,
+            NotificationType::Reminder24hClient,
+            $startsAt->subHours(24),
+            $now,
+        );
+
+        $this->enqueueBothChannels(
+            $booking,
+            $booking->client,
+            NotificationType::Reminder2hClient,
+            $startsAt->subHours(2),
+            $now,
+        );
+    }
+
     private function enqueueBothChannels(
         Booking $booking,
         ?User $recipient,
@@ -60,6 +89,8 @@ class BookingNotificationService
         CarbonImmutable $scheduledFor,
         CarbonImmutable $now,
     ): void {
+        $version = (int) $booking->reschedule_count;
+
         foreach ([NotificationChannel::Email, NotificationChannel::Sms] as $channel) {
             $isPastDue = $type->isReminder() && $scheduledFor->lte($now);
             $destination = $this->maskDestination($booking, $recipient, $type, $channel);
@@ -70,12 +101,13 @@ class BookingNotificationService
                     'recipient_user_id' => $recipient?->id,
                     'notification_type' => $type,
                     'channel' => $channel,
+                    'schedule_version' => $version,
                     'destination_masked' => $destination,
                     'scheduled_for' => $scheduledFor,
                     'status' => $isPastDue ? NotificationStatus::SkippedPastDue : NotificationStatus::Queued,
                 ]);
             } catch (UniqueConstraintViolationException) {
-                // Already scheduled/sent for this booking + type + channel
+                // Already scheduled/sent for this booking + type + channel + schedule version
                 continue;
             }
 

@@ -8,8 +8,10 @@ enum NotificationType: string
     case Reminder24hClient = 'reminder_24h_client';
     case Reminder2hClient = 'reminder_2h_client';
     case BookingCancelledClient = 'booking_cancelled_client';
+    case BookingRescheduledClient = 'booking_rescheduled_client';
     case NewBookingBarber = 'new_booking_barber';
     case CancelledBookingBarber = 'cancelled_booking_barber';
+    case RescheduledBookingBarber = 'rescheduled_booking_barber';
 
     public function isReminder(): bool
     {
@@ -22,7 +24,9 @@ enum NotificationType: string
             self::BookingConfirmedClient,
             self::Reminder24hClient,
             self::Reminder2hClient,
-            self::NewBookingBarber => true,
+            self::BookingRescheduledClient,
+            self::NewBookingBarber,
+            self::RescheduledBookingBarber => true,
             self::BookingCancelledClient,
             self::CancelledBookingBarber => false,
         };
@@ -30,6 +34,8 @@ enum NotificationType: string
 
     public function isBarberRecipient(): bool
     {
-        return $this === self::NewBookingBarber || $this === self::CancelledBookingBarber;
+        return $this === self::NewBookingBarber
+            || $this === self::CancelledBookingBarber
+            || $this === self::RescheduledBookingBarber;
     }
 }

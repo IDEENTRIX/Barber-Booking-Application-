@@ -45,6 +45,7 @@ class SendBookingNotificationJob implements ShouldQueue
             NotificationStatus::SkippedStatusChanged,
             NotificationStatus::SkippedPastDue,
             NotificationStatus::SkippedOptedOut,
+            NotificationStatus::SkippedStaleSchedule,
         ], true)) {
             return;
         }
@@ -52,6 +53,17 @@ class SendBookingNotificationJob implements ShouldQueue
         $booking = $log->booking;
         $type = $log->notification_type;
         $now = CarbonImmutable::now('UTC');
+
+        // 0. Never send reminders or reschedule notices from an older schedule version
+        if (
+            ($type->isReminder() || $type === NotificationType::BookingRescheduledClient || $type === NotificationType::RescheduledBookingBarber)
+            && $log->schedule_version !== $booking->reschedule_count
+        ) {
+            $log->status = NotificationStatus::SkippedStaleSchedule;
+            $log->save();
+
+            return;
+        }
 
         // 1. Recheck booking status right before sending
         if ($type->requiresActiveBooking() && ! in_array($booking->status, [BookingStatus::Booked, BookingStatus::Confirmed], true)) {
@@ -169,8 +181,10 @@ class SendBookingNotificationJob implements ShouldQueue
             NotificationType::Reminder24hClient => "Reminder: {$booking->service_name_snapshot} at {$shop} tomorrow at {$when}. Ref {$booking->booking_ref}. Reply STOP to opt out.",
             NotificationType::Reminder2hClient => "Reminder: {$booking->service_name_snapshot} at {$shop} in 2 hours ({$when}). Ref {$booking->booking_ref}. Reply STOP to opt out.",
             NotificationType::BookingCancelledClient => "Cancelled: {$booking->service_name_snapshot} at {$shop} on {$when}. Ref {$booking->booking_ref}. Reply STOP to opt out.",
+            NotificationType::BookingRescheduledClient => "Rescheduled at {$shop}: {$booking->service_name_snapshot} moved to {$when}. Ref {$booking->booking_ref}. Reply STOP to opt out.",
             NotificationType::NewBookingBarber => "New booking at {$shop}: {$booking->service_name_snapshot} on {$when}. Ref {$booking->booking_ref}.",
             NotificationType::CancelledBookingBarber => "Booking cancelled at {$shop}: {$booking->service_name_snapshot} on {$when}. Ref {$booking->booking_ref}.",
+            NotificationType::RescheduledBookingBarber => "Booking rescheduled at {$shop}: {$booking->service_name_snapshot} moved to {$when}. Ref {$booking->booking_ref}.",
         };
     }
 }

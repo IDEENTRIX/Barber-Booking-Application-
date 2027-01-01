@@ -51,6 +51,7 @@ class ShopSettingsPage extends Page implements HasSchemas
                 'country_code' => (string) config('barberflow.country', 'US'),
                 'currency_code' => (string) config('barberflow.currency', 'USD'),
                 'timezone' => 'America/New_York',
+                'free_cancellation_cutoff_hours' => null,
                 'is_published' => false,
                 'specialty_ids' => [],
             ]);
@@ -68,6 +69,9 @@ class ShopSettingsPage extends Page implements HasSchemas
             'country_code' => $shop->country_code,
             'currency_code' => $shop->currency_code,
             'timezone' => $shop->timezone,
+            'free_cancellation_cutoff_hours' => $shop->free_cancellation_cutoff_minutes !== null
+                ? round($shop->free_cancellation_cutoff_minutes / 60, 2)
+                : null,
             'is_published' => $shop->is_published,
             'specialty_ids' => $shop->specialties()->pluck('specialties.id')->all(),
         ]);
@@ -86,6 +90,13 @@ class ShopSettingsPage extends Page implements HasSchemas
                 TextInput::make('country_code')->label('Country (ISO 2-letter)')->required()->length(2),
                 TextInput::make('currency_code')->label('Currency (ISO 4217)')->required()->length(3),
                 TextInput::make('timezone')->label('IANA Time Zone')->required()->maxLength(64),
+                TextInput::make('free_cancellation_cutoff_hours')
+                    ->label('Free Cancellation & Reschedule Cut-Off (hours before appointment)')
+                    ->helperText('Leave blank for free cancellation anytime. Enter 0 to always keep client deposits on cancellation.')
+                    ->numeric()
+                    ->minValue(0)
+                    ->maxValue(168)
+                    ->nullable(),
                 Select::make('specialty_ids')
                     ->label('Specialties')
                     ->multiple()
@@ -106,6 +117,12 @@ class ShopSettingsPage extends Page implements HasSchemas
 
         $specialtyIds = is_array($state['specialty_ids'] ?? null) ? $state['specialty_ids'] : [];
         unset($state['specialty_ids']);
+
+        $cutoffHours = $state['free_cancellation_cutoff_hours'] ?? null;
+        unset($state['free_cancellation_cutoff_hours']);
+        $state['free_cancellation_cutoff_minutes'] = ($cutoffHours === null || $cutoffHours === '')
+            ? null
+            : (int) round(((float) $cutoffHours) * 60);
 
         $state['country_code'] = strtoupper((string) ($state['country_code'] ?? 'US'));
         $state['currency_code'] = strtoupper((string) ($state['currency_code'] ?? 'USD'));

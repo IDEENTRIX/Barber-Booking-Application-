@@ -4,15 +4,20 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\BookingStatus;
 use App\Exceptions\InvalidBookingTransitionException;
+use App\Exceptions\SlotUnavailableException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\CancelBookingRequest;
+use App\Http\Requests\Api\V1\RescheduleBookingRequest;
 use App\Http\Resources\Api\V1\BookingResource;
 use App\Jobs\IssueDepositRefundJob;
 use App\Jobs\IssueDepositTransferJob;
 use App\Models\Booking;
+use App\Models\Chair;
 use App\Models\User;
 use App\Services\BookingNotificationService;
+use App\Services\BookingService;
 use App\Services\BookingStateMachine;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -74,6 +79,42 @@ class BarberBookingController extends Controller
     public function cancel(CancelBookingRequest $request, Booking $booking, BookingStateMachine $stateMachine): BookingResource|JsonResponse
     {
         return $this->transitionBooking($request, $booking, BookingStatus::Cancelled, $stateMachine, $request->validated('reason'));
+    }
+
+    public function reschedule(
+        RescheduleBookingRequest $request,
+        Booking $booking,
+        BookingService $bookingService,
+        BookingNotificationService $notifications,
+    ): BookingResource|JsonResponse {
+        Gate::authorize('manageAsBarber', $booking);
+
+        /** @var User $actor */
+        $actor = $request->user();
+
+        /** @var array{chair_id: int, starts_at: string, reason?: string|null} $data */
+        $data = $request->validated();
+        $chair = Chair::query()->findOrFail($data['chair_id']);
+        $newStartsAtUtc = CarbonImmutable::parse($data['starts_at'])->utc();
+
+        try {
+            $updated = $bookingService->reschedule(
+                $booking,
+                $chair,
+                $newStartsAtUtc,
+                $actor,
+                enforceCutoff: false,
+                reason: $data['reason'] ?? null,
+            );
+        } catch (InvalidBookingTransitionException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } catch (SlotUnavailableException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
+
+        $notifications->scheduleBookingRescheduled($updated);
+
+        return new BookingResource($updated);
     }
 
     private function transitionBooking(

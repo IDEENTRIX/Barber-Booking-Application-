@@ -17,6 +17,11 @@ class BookingRecord {
     required this.shopTimezone,
     required this.status,
     required this.depositStatus,
+    this.cancellationCutoffMinutesSnapshot,
+    this.freeCancellationUntilUtc,
+    this.isWithinFreeCancellation = true,
+    this.canClientReschedule = false,
+    this.rescheduleCount = 0,
   });
 
   final String bookingRef;
@@ -32,6 +37,11 @@ class BookingRecord {
   final String shopTimezone;
   final String status;
   final String depositStatus;
+  final int? cancellationCutoffMinutesSnapshot;
+  final String? freeCancellationUntilUtc;
+  final bool isWithinFreeCancellation;
+  final bool canClientReschedule;
+  final int rescheduleCount;
 
   factory BookingRecord.fromJson(Map<String, dynamic> json) => BookingRecord(
         bookingRef: json['booking_ref'] as String,
@@ -47,6 +57,14 @@ class BookingRecord {
         shopTimezone: json['shop_timezone'] as String,
         status: json['status'] as String,
         depositStatus: json['deposit_status'] as String,
+        cancellationCutoffMinutesSnapshot:
+            json['cancellation_cutoff_minutes_snapshot'] as int?,
+        freeCancellationUntilUtc: json['free_cancellation_until'] as String?,
+        isWithinFreeCancellation:
+            (json['is_within_free_cancellation'] as bool?) ?? true,
+        canClientReschedule:
+            (json['can_client_reschedule'] as bool?) ?? false,
+        rescheduleCount: (json['reschedule_count'] as int?) ?? 0,
       );
 }
 
@@ -99,6 +117,27 @@ class BookingRepository {
       final res = await _api.dio.get<Map<String, dynamic>>('/bookings');
       final list = res.data?['data'] as List<dynamic>? ?? [];
       return list.map((e) => BookingRecord.fromJson(e as Map<String, dynamic>)).toList();
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
+  Future<BookingRecord> rescheduleBooking(
+    String bookingRef, {
+    required int chairId,
+    required String startsAtUtc,
+    String? reason,
+  }) async {
+    try {
+      final res = await _api.dio.post<Map<String, dynamic>>(
+        '/bookings/$bookingRef/reschedule',
+        data: {
+          'chair_id': chairId,
+          'starts_at': startsAtUtc,
+          if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+        },
+      );
+      return BookingRecord.fromJson(res.data!['data'] as Map<String, dynamic>);
     } catch (e) {
       throw ApiClient.mapError(e);
     }

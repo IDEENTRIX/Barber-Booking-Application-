@@ -17,6 +17,11 @@ class BookingPolicy
         return $user->id === $booking->client_user_id;
     }
 
+    public function rescheduleAsClient(User $user, Booking $booking): bool
+    {
+        return $user->id === $booking->client_user_id;
+    }
+
     public function viewAsBarber(User $user, Booking $booking): bool
     {
         return $user->id === $booking->shop->owner_id

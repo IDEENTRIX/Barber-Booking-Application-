@@ -36,5 +36,6 @@ Route::middleware('auth')->group(function (): void {
     Route::patch('/account', [WebAuthController::class, 'updateAccount'])->name('web.account.update');
     Route::delete('/account', [WebAuthController::class, 'deleteAccount'])->name('web.account.delete');
     Route::get('/my-bookings', [ClientWebController::class, 'myBookings'])->name('web.bookings');
+    Route::post('/my-bookings/{booking}/reschedule', [ClientWebController::class, 'rescheduleBooking'])->name('web.bookings.reschedule');
     Route::post('/my-bookings/{booking}/cancel', [ClientWebController::class, 'cancelBooking'])->name('web.bookings.cancel');
 });

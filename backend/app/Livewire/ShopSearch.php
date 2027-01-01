@@ -37,7 +37,12 @@ class ShopSearch extends Component
     {
         $query = Shop::query()
             ->where('is_published', true)
-            ->with(['specialties', 'photos'])
+            ->with([
+                'specialties',
+                'photos',
+                'services' => fn ($q) => $q->where('is_active', true),
+            ])
+            ->withCount(['chairs' => fn ($q) => $q->where('is_active', true)])
             ->orderBy('name');
 
         if (trim($this->city) !== '') {

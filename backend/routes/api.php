@@ -58,6 +58,8 @@ Route::prefix('v1')->group(function (): void {
             ->middleware('throttle:bookings-create');
         Route::get('/bookings/{booking}', [ClientBookingController::class, 'show']);
         Route::post('/bookings/{booking}/payment-intent', [PaymentController::class, 'createIntent']);
+        Route::post('/bookings/{booking}/reschedule', [ClientBookingController::class, 'reschedule'])
+            ->middleware('throttle:bookings-create');
         Route::post('/bookings/{booking}/cancel', [ClientBookingController::class, 'cancel']);
 
         // Shop owner / barber management (policy-scoped)
@@ -68,6 +70,7 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/bookings/{booking}/confirm', [BarberBookingController::class, 'confirm']);
             Route::post('/bookings/{booking}/complete', [BarberBookingController::class, 'complete']);
             Route::post('/bookings/{booking}/no-show', [BarberBookingController::class, 'noShow']);
+            Route::post('/bookings/{booking}/reschedule', [BarberBookingController::class, 'reschedule']);
             Route::post('/bookings/{booking}/cancel', [BarberBookingController::class, 'cancel']);
             Route::get('/shop', [BarberShopController::class, 'show']);
             Route::post('/shop', [BarberShopController::class, 'store']);
@@ -87,6 +90,7 @@ Route::prefix('v1')->group(function (): void {
             Route::put('/hours', [BarberHoursController::class, 'upsert']);
 
             Route::get('/exceptions', [BarberHoursController::class, 'exceptions']);
+            Route::get('/exceptions/conflicts', [BarberHoursController::class, 'previewExceptionConflicts']);
             Route::post('/exceptions', [BarberHoursController::class, 'storeException']);
             Route::delete('/exceptions/{exception}', [BarberHoursController::class, 'destroyException']);
 

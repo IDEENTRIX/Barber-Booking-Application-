@@ -52,6 +52,7 @@ class ShopSummary {
     required this.timezone,
     required this.currencyCode,
     required this.specialties,
+    this.freeCancellationCutoffMinutes,
     this.description,
     this.services = const [],
   });
@@ -64,6 +65,7 @@ class ShopSummary {
   final String city;
   final String timezone;
   final String currencyCode;
+  final int? freeCancellationCutoffMinutes;
   final List<Specialty> specialties;
   final List<ShopServiceItem> services;
 
@@ -84,6 +86,8 @@ class ShopSummary {
       city: json['city'] as String,
       timezone: json['timezone'] as String,
       currencyCode: json['currency_code'] as String,
+      freeCancellationCutoffMinutes:
+          json['free_cancellation_cutoff_minutes'] as int?,
       specialties: specs,
       services: svcs,
     );

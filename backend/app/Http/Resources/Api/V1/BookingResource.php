@@ -18,6 +18,7 @@ class BookingResource extends JsonResource
     public function toArray(Request $request): array
     {
         $tz = new DateTimeZone($this->shop_timezone_snapshot);
+        $cutoffAt = $this->cancellationCutoffAtUtc();
 
         return [
             'booking_ref' => $this->booking_ref,
@@ -29,6 +30,15 @@ class BookingResource extends JsonResource
             'price_minor' => $this->price_minor_snapshot,
             'deposit_minor' => $this->deposit_minor_snapshot,
             'currency_code' => $this->currency_code,
+            'cancellation_cutoff_minutes_snapshot' => $this->cancellation_cutoff_minutes_snapshot,
+            'policy_accepted_at' => $this->policy_accepted_at?->utc()->toIso8601ZuluString(),
+            'free_cancellation_until' => $cutoffAt?->utc()->toIso8601ZuluString(),
+            'local_free_cancellation_until' => $cutoffAt?->setTimezone($tz)->toIso8601String(),
+            'is_within_free_cancellation' => $this->isWithinFreeCancellationWindow(),
+            'can_client_reschedule' => $this->canClientReschedule(),
+            'reschedule_count' => $this->reschedule_count,
+            'last_rescheduled_at' => $this->last_rescheduled_at?->utc()->toIso8601ZuluString(),
+            'last_rescheduled_by_role' => $this->last_rescheduled_by_role,
             'starts_at' => $this->starts_at->utc()->toIso8601ZuluString(),
             'ends_at' => $this->ends_at->utc()->toIso8601ZuluString(),
             'local_starts_at' => $this->starts_at->setTimezone($tz)->toIso8601String(),

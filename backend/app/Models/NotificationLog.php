@@ -17,6 +17,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $recipient_user_id
  * @property NotificationType $notification_type
  * @property NotificationChannel $channel
+ * @property int $schedule_version
  * @property string|null $destination_masked
  * @property Carbon|CarbonImmutable $scheduled_for
  * @property Carbon|CarbonImmutable|null $sent_at
@@ -33,6 +34,7 @@ use Illuminate\Support\Carbon;
     'recipient_user_id',
     'notification_type',
     'channel',
+    'schedule_version',
     'destination_masked',
     'scheduled_for',
     'sent_at',
@@ -50,6 +52,7 @@ class NotificationLog extends Model
         return [
             'notification_type' => NotificationType::class,
             'channel' => NotificationChannel::class,
+            'schedule_version' => 'integer',
             'status' => NotificationStatus::class,
             'scheduled_for' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',

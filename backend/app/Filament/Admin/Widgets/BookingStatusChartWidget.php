@@ -38,7 +38,7 @@ class BookingStatusChartWidget extends ChartWidget
                 [
                     'label' => 'Bookings',
                     'data' => $values,
-                    'backgroundColor' => ['#10b981', '#3b82f6', '#d4af6a', '#f59e0b', '#6b7280', '#ef4444'],
+                    'backgroundColor' => ['#14212b', '#0b5fa5', '#6aa9d9', '#cfe6dc', '#7a1f2b', '#465661'],
                 ],
             ],
             'labels' => $labels,

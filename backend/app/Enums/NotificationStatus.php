@@ -9,5 +9,6 @@ enum NotificationStatus: string
     case SkippedStatusChanged = 'skipped_status_changed';
     case SkippedPastDue = 'skipped_past_due';
     case SkippedOptedOut = 'skipped_opted_out';
+    case SkippedStaleSchedule = 'skipped_stale_schedule';
     case Failed = 'failed';
 }

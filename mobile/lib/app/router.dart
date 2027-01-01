@@ -9,6 +9,7 @@ import '../features/auth/presentation/register_screen.dart';
 import '../features/barber_bookings/presentation/barber_bookings_screen.dart';
 import '../features/barber_dashboard/presentation/barber_dashboard_screen.dart';
 import '../features/barber_shop_settings/presentation/barber_shop_settings_screen.dart';
+import '../features/barber_time_off/presentation/barber_time_off_screen.dart';
 import '../features/booking/presentation/booking_wizard_screen.dart';
 import '../features/discovery/models/shop_models.dart';
 import '../features/discovery/presentation/discovery_screen.dart';
@@ -62,6 +63,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/barber', builder: (_, __) => const BarberDashboardScreen()),
       GoRoute(path: '/barber/bookings', builder: (_, __) => const BarberBookingsScreen()),
+      GoRoute(path: '/barber/time-off', builder: (_, __) => const BarberTimeOffScreen()),
       GoRoute(path: '/barber/settings', builder: (_, __) => const BarberShopSettingsScreen()),
     ],
   );

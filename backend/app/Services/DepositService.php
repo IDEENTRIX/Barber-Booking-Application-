@@ -223,12 +223,12 @@ class DepositService
     }
 
     /**
-     * Marks deposit applied (completed) or kept (no_show) and initiates an idempotent Stripe transfer
+     * Marks deposit applied (completed) or kept (no_show / late_cancel) and initiates an idempotent Stripe transfer
      * using source_transaction + transfer_group. Safely parks transfer as pending if barber onboarding is incomplete.
      */
     public function initiateTransfer(Booking $booking, string $outcome): ?StripeTransfer
     {
-        if (! in_array($outcome, ['completed', 'no_show'], true)) {
+        if (! in_array($outcome, ['completed', 'no_show', 'late_cancel'], true)) {
             throw new RuntimeException("Invalid transfer outcome: {$outcome}");
         }
 

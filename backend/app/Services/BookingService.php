@@ -4,9 +4,14 @@ namespace App\Services;
 
 use App\Enums\BookingStatus;
 use App\Enums\DepositStatus;
+use App\Enums\NotificationStatus;
+use App\Exceptions\CancellationCutoffPassedException;
+use App\Exceptions\InvalidBookingTransitionException;
 use App\Exceptions\SlotUnavailableException;
 use App\Models\Booking;
+use App\Models\BookingReschedule;
 use App\Models\Chair;
+use App\Models\NotificationLog;
 use App\Models\Service;
 use App\Models\Shop;
 use App\Models\User;
@@ -75,6 +80,8 @@ class BookingService
                 $booking->price_minor_snapshot = $service->price_minor;
                 $booking->deposit_minor_snapshot = $service->deposit_minor;
                 $booking->currency_code = $service->currency_code;
+                $booking->cancellation_cutoff_minutes_snapshot = $shop->free_cancellation_cutoff_minutes;
+                $booking->policy_accepted_at = $now;
                 $booking->starts_at = $startsAtUtc;
                 $booking->ends_at = $endsAtUtc;
                 $booking->shop_timezone_snapshot = $shop->timezone;
@@ -170,6 +177,118 @@ class BookingService
         }
 
         return ['booking' => $booking, 'outcome' => 'refund_required'];
+    }
+
+    /**
+     * Moves a paid active booking to a new open slot in a single DB transaction.
+     * Carries the deposit and original cancellation policy snapshot over with no second charge.
+     */
+    public function reschedule(
+        Booking $booking,
+        Chair $newChair,
+        CarbonImmutable $newStartsAtUtc,
+        User $actor,
+        bool $enforceCutoff,
+        ?string $reason = null,
+    ): Booking {
+        $newStartsAtUtc = $newStartsAtUtc->utc();
+        $now = CarbonImmutable::now('UTC');
+
+        if ($newStartsAtUtc->lte($now)) {
+            throw new SlotUnavailableException('Cannot reschedule to a time slot in the past.');
+        }
+
+        $maxAdvanceDays = max(1, (int) config('barberflow.max_advance_days', 60));
+        if ($newStartsAtUtc->gt($now->addDays($maxAdvanceDays))) {
+            throw new SlotUnavailableException('Selected slot is beyond the advance booking window.');
+        }
+
+        try {
+            return DB::transaction(function () use ($booking, $newChair, $newStartsAtUtc, $actor, $enforceCutoff, $reason, $now): Booking {
+                /** @var Booking $locked */
+                $locked = Booking::query()
+                    ->with('shop')
+                    ->whereKey($booking->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if (! in_array($locked->status, [BookingStatus::Booked, BookingStatus::Confirmed], true)) {
+                    throw new InvalidBookingTransitionException(
+                        "Only booked or confirmed appointments can be rescheduled (current status: {$locked->status->value}).",
+                    );
+                }
+
+                if ($enforceCutoff && ! $locked->isWithinFreeCancellationWindow($now)) {
+                    throw new CancellationCutoffPassedException(
+                        'The free cancellation and reschedule cut-off window has passed for this appointment.',
+                    );
+                }
+
+                if (! $newChair->is_active || $newChair->shop_id !== $locked->shop_id) {
+                    throw new SlotUnavailableException('Selected chair is not available at this shop.');
+                }
+
+                $newEndsAtUtc = $newStartsAtUtc->addMinutes($locked->duration_minutes_snapshot);
+
+                if (! $this->availability->isSlotWithinSchedule($locked->shop, $newChair, $newStartsAtUtc, $newEndsAtUtc)) {
+                    throw new SlotUnavailableException('Selected slot is outside shop hours or blocked by time off.');
+                }
+
+                if (
+                    $locked->chair_id === $newChair->id
+                    && $locked->starts_at->utc()->equalTo($newStartsAtUtc)
+                ) {
+                    throw new SlotUnavailableException('Please choose a different time or chair to reschedule.');
+                }
+
+                if ($this->hasActiveOverlap($newChair->id, $newStartsAtUtc, $newEndsAtUtc, $locked->id)) {
+                    throw new SlotUnavailableException('Selected time slot is no longer available.');
+                }
+
+                $fromChairId = $locked->chair_id;
+                $fromStartsAt = CarbonImmutable::instance($locked->starts_at)->utc();
+                $fromEndsAt = CarbonImmutable::instance($locked->ends_at)->utc();
+                $newVersion = $locked->reschedule_count + 1;
+
+                $locked->chair_id = $newChair->id;
+                $locked->starts_at = $newStartsAtUtc;
+                $locked->ends_at = $newEndsAtUtc;
+                $locked->reschedule_count = $newVersion;
+                $locked->last_rescheduled_at = $now;
+                $locked->last_rescheduled_by_role = $actor->role->value;
+                $locked->save();
+
+                BookingReschedule::query()->create([
+                    'booking_id' => $locked->id,
+                    'schedule_version' => $newVersion,
+                    'from_chair_id' => $fromChairId,
+                    'to_chair_id' => $newChair->id,
+                    'from_starts_at' => $fromStartsAt,
+                    'from_ends_at' => $fromEndsAt,
+                    'to_starts_at' => $newStartsAtUtc,
+                    'to_ends_at' => $newEndsAtUtc,
+                    'actor_user_id' => $actor->id,
+                    'actor_type' => $actor->role->value,
+                    'reason' => $reason,
+                    'created_at' => $now,
+                ]);
+
+                // Invalidate any queued reminders from earlier schedule versions inside the same transaction
+                NotificationLog::query()
+                    ->where('booking_id', $locked->id)
+                    ->where('status', NotificationStatus::Queued->value)
+                    ->where('schedule_version', '<', $newVersion)
+                    ->update(['status' => NotificationStatus::SkippedStaleSchedule->value]);
+
+                return $locked;
+            });
+        } catch (QueryException $e) {
+            if ($this->isExclusionViolation($e)) {
+                throw new SlotUnavailableException('Selected time slot is no longer available.', 0, $e);
+            }
+
+            throw $e;
+        }
     }
 
     public function expireStaleHolds(): int

@@ -29,14 +29,24 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
   }
 
   Future<void> _cancel(BookingRecord booking) async {
+    final willKeepDeposit = booking.depositMinor > 0 &&
+        booking.depositStatus == 'paid' &&
+        !booking.isWithinFreeCancellation;
+    final body = willKeepDeposit
+        ? 'The free cancellation cut-off has passed. Cancelling ${booking.serviceName} (${booking.bookingRef}) will keep your deposit of ${MoneyFormatter.format(booking.depositMinor, booking.currencyCode)}.'
+        : 'Cancel ${booking.serviceName} (${booking.bookingRef})? Eligible deposits are refunded automatically.';
+
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cancel booking?'),
-        content: Text('Cancel ${booking.serviceName} (${booking.bookingRef})? Eligible deposits are refunded automatically.'),
+        title: Text(willKeepDeposit ? 'Cancel (deposit kept)?' : 'Cancel booking?'),
+        content: Text(body),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Cancel booking')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(willKeepDeposit ? 'Cancel & forfeit deposit' : 'Cancel booking'),
+          ),
         ],
       ),
     );
@@ -45,7 +55,74 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     try {
       await ref.read(bookingRepositoryProvider).cancelBooking(booking.bookingRef);
       if (!mounted) return;
-      setState(() => _banner = 'Cancelled ${booking.bookingRef}. Refund queued if a deposit was paid.');
+      setState(() => _banner = willKeepDeposit
+          ? 'Cancelled ${booking.bookingRef}. Deposit kept per booking policy.'
+          : 'Cancelled ${booking.bookingRef}. Refund queued if a deposit was paid.');
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  Future<void> _reschedule(BookingRecord booking) async {
+    final chairCtrl = TextEditingController(text: '${booking.chairId}');
+    final startsCtrl = TextEditingController(text: booking.startsAtUtc);
+    final reasonCtrl = TextEditingController();
+
+    final submit = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Reschedule booking'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Your deposit carries over with no second charge.'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: chairCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Chair ID'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: startsCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'New start (UTC ISO-8601)',
+                  hintText: '2027-01-15T14:00:00Z',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: reasonCtrl,
+                decoration: const InputDecoration(labelText: 'Reason (optional)'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Move slot')),
+        ],
+      ),
+    );
+    if (submit != true) return;
+
+    final chairId = int.tryParse(chairCtrl.text.trim()) ?? booking.chairId;
+    final startsAt = startsCtrl.text.trim();
+    final reason = reasonCtrl.text.trim();
+
+    try {
+      await ref.read(bookingRepositoryProvider).rescheduleBooking(
+            booking.bookingRef,
+            chairId: chairId,
+            startsAtUtc: startsAt,
+            reason: reason.isEmpty ? null : reason,
+          );
+      if (!mounted) return;
+      setState(() => _banner = 'Rescheduled ${booking.bookingRef}. Deposit carried over.');
       _reload();
     } catch (e) {
       if (!mounted) return;
@@ -102,13 +179,40 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                               const SizedBox(height: 4),
                               Text('${b.localStartsAt} (${b.shopTimezone})'),
                               Text(
-                                'Status: ${b.status} · Deposit: ${MoneyFormatter.format(b.depositMinor, b.currencyCode)} (${b.depositStatus})',
+                                'Status: ${b.status} · Deposit: ${MoneyFormatter.format(b.depositMinor, b.currencyCode)} (${b.depositStatus})'
+                                '${b.rescheduleCount > 0 ? ' · Moved ${b.rescheduleCount}x' : ''}',
                               ),
                               if (canCancel) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  b.cancellationCutoffMinutesSnapshot == null
+                                      ? 'Policy: Free cancel & reschedule anytime before start.'
+                                      : b.cancellationCutoffMinutesSnapshot == 0
+                                          ? 'Policy: Non-refundable deposit on client cancel; client rescheduling disabled.'
+                                          : b.isWithinFreeCancellation
+                                              ? 'Free cancel & reschedule until ${b.freeCancellationUntilUtc}'
+                                              : 'Cut-off passed (${b.freeCancellationUntilUtc}): rescheduling closed, cancelling keeps deposit.',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
                                 const SizedBox(height: 8),
-                                OutlinedButton(
-                                  onPressed: () => _cancel(b),
-                                  child: const Text('Cancel booking'),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    if (b.canClientReschedule)
+                                      FilledButton.tonal(
+                                        onPressed: () => _reschedule(b),
+                                        child: const Text('Reschedule'),
+                                      ),
+                                    OutlinedButton(
+                                      onPressed: () => _cancel(b),
+                                      child: Text(
+                                        b.isWithinFreeCancellation || b.depositStatus != 'paid'
+                                            ? 'Cancel booking'
+                                            : 'Cancel (deposit kept)',
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ],

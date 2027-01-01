@@ -93,6 +93,12 @@ class _BarberDashboardScreenState extends ConsumerState<BarberDashboardScreen> {
                 ),
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
+                  onPressed: () => context.push('/barber/time-off'),
+                  icon: const Icon(Icons.event_busy_outlined),
+                  label: const Text('Time off & holidays'),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
                   onPressed: () => context.push('/barber/settings'),
                   icon: const Icon(Icons.storefront_outlined),
                   label: const Text('Shop settings & payout status'),

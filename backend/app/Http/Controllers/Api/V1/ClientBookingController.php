@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\BookingStatus;
+use App\Enums\DepositStatus;
+use App\Exceptions\CancellationCutoffPassedException;
 use App\Exceptions\InvalidBookingTransitionException;
 use App\Exceptions\SlotUnavailableException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\CancelBookingRequest;
 use App\Http\Requests\Api\V1\CreateBookingRequest;
+use App\Http\Requests\Api\V1\RescheduleBookingRequest;
 use App\Http\Resources\Api\V1\BookingResource;
 use App\Jobs\IssueDepositRefundJob;
+use App\Jobs\IssueDepositTransferJob;
 use App\Models\Booking;
 use App\Models\Chair;
 use App\Models\Service;
@@ -77,6 +81,42 @@ class ClientBookingController extends Controller
             ->setStatusCode(201);
     }
 
+    public function reschedule(
+        RescheduleBookingRequest $request,
+        Booking $booking,
+        BookingService $bookingService,
+        BookingNotificationService $notifications,
+    ): BookingResource|JsonResponse {
+        Gate::authorize('rescheduleAsClient', $booking);
+
+        /** @var User $client */
+        $client = $request->user();
+
+        /** @var array{chair_id: int, starts_at: string, reason?: string|null} $data */
+        $data = $request->validated();
+        $chair = Chair::query()->findOrFail($data['chair_id']);
+        $newStartsAtUtc = CarbonImmutable::parse($data['starts_at'])->utc();
+
+        try {
+            $updated = $bookingService->reschedule(
+                $booking,
+                $chair,
+                $newStartsAtUtc,
+                $client,
+                enforceCutoff: true,
+                reason: $data['reason'] ?? null,
+            );
+        } catch (CancellationCutoffPassedException|InvalidBookingTransitionException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } catch (SlotUnavailableException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
+
+        $notifications->scheduleBookingRescheduled($updated);
+
+        return new BookingResource($updated);
+    }
+
     public function cancel(
         CancelBookingRequest $request,
         Booking $booking,
@@ -87,6 +127,12 @@ class ClientBookingController extends Controller
 
         /** @var User $client */
         $client = $request->user();
+
+        $wasPaidDeposit = $booking->deposit_minor_snapshot > 0
+            && in_array($booking->status, [BookingStatus::Booked, BookingStatus::Confirmed], true)
+            && $booking->deposit_status === DepositStatus::Paid;
+
+        $withinFreeWindow = $booking->isWithinFreeCancellationWindow();
 
         try {
             $updated = $stateMachine->transition(
@@ -100,12 +146,25 @@ class ClientBookingController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        if ($updated->deposit_minor_snapshot > 0) {
-            IssueDepositRefundJob::dispatch($updated->id, 'client_cancel')->afterCommit();
+        $depositOutcome = 'none';
+
+        if ($wasPaidDeposit) {
+            if ($withinFreeWindow) {
+                $updated->deposit_status = DepositStatus::RefundPending;
+                $updated->save();
+                IssueDepositRefundJob::dispatch($updated->id, 'client_cancel')->afterCommit();
+                $depositOutcome = 'refund_pending';
+            } else {
+                $updated->deposit_status = DepositStatus::Kept;
+                $updated->save();
+                IssueDepositTransferJob::dispatch($updated->id, 'late_cancel')->afterCommit();
+                $depositOutcome = 'kept';
+            }
         }
 
         $notifications->scheduleBookingCancelled($updated);
 
-        return new BookingResource($updated);
+        return (new BookingResource($updated))
+            ->additional(['meta' => ['deposit_outcome' => $depositOutcome]]);
     }
 }

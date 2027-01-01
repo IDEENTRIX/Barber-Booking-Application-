@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Barber\Widgets\BarberStatsWidget;
 use App\Filament\Barber\Widgets\TodaysChairsWidget;
+use App\Support\FadeFilamentTheme;
 use Filament\Enums\ThemeMode;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -14,12 +15,14 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class BarberPanelProvider extends PanelProvider
@@ -30,14 +33,21 @@ class BarberPanelProvider extends PanelProvider
             ->id('barber')
             ->path('barber')
             ->brandName('BarberBook Studio')
-            ->defaultThemeMode(ThemeMode::Dark)
+            ->defaultThemeMode(ThemeMode::Light)
             ->sidebarCollapsibleOnDesktop()
             ->maxContentWidth(Width::Full)
-            ->font('Plus Jakarta Sans')
+            ->font('Instrument Sans')
             ->login()
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::hex('#0B5FA5'),
+                'danger' => Color::hex('#7A1F2B'),
+                'success' => Color::hex('#14212B'),
+                'gray' => Color::Slate,
             ])
+            ->renderHook(
+                PanelsRenderHook::STYLES_AFTER,
+                fn (): HtmlString => FadeFilamentTheme::styles(),
+            )
             ->discoverResources(in: app_path('Filament/Barber/Resources'), for: 'App\Filament\Barber\Resources')
             ->discoverPages(in: app_path('Filament/Barber/Pages'), for: 'App\Filament\Barber\Pages')
             ->pages([

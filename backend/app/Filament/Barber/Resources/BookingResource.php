@@ -3,17 +3,24 @@
 namespace App\Filament\Barber\Resources;
 
 use App\Enums\BookingStatus;
+use App\Exceptions\InvalidBookingTransitionException;
+use App\Exceptions\SlotUnavailableException;
 use App\Filament\Barber\Resources\BookingResource\Pages;
 use App\Jobs\IssueDepositRefundJob;
 use App\Jobs\IssueDepositTransferJob;
 use App\Models\Booking;
+use App\Models\Chair;
 use App\Models\User;
 use App\Services\BookingNotificationService;
+use App\Services\BookingService;
 use App\Services\BookingStateMachine;
 use App\Support\MoneyFormatter;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -77,6 +84,7 @@ class BookingResource extends Resource
                     ->formatStateUsing(fn (Booking $record): string => MoneyFormatter::format($record->deposit_minor_snapshot, $record->currency_code)),
                 TextColumn::make('status')->badge(),
                 TextColumn::make('deposit_status')->label('Deposit Status')->badge(),
+                TextColumn::make('reschedule_count')->label('Moves')->numeric()->toggleable(),
             ])
             ->filters([
                 SelectFilter::make('status')->options(
@@ -122,6 +130,54 @@ class BookingResource extends Resource
                             IssueDepositTransferJob::dispatch($record->id, 'no_show')->afterCommit();
                         }
                         Notification::make()->title('Marked no-show; deposit kept and transfer queued')->warning()->send();
+                    }),
+                Action::make('reschedule')
+                    ->label('Reschedule')
+                    ->color('gray')
+                    ->visible(fn (Booking $record): bool => in_array($record->status, [BookingStatus::Booked, BookingStatus::Confirmed], true))
+                    ->schema(fn (Booking $record): array => [
+                        Select::make('chair_id')
+                            ->label('Chair')
+                            ->required()
+                            ->default($record->chair_id)
+                            ->options(fn (): array => Chair::query()
+                                ->where('shop_id', $record->shop_id)
+                                ->where('is_active', true)
+                                ->pluck('display_name', 'id')
+                                ->all()),
+                        DateTimePicker::make('starts_at')
+                            ->label('New Start (UTC)')
+                            ->required()
+                            ->default($record->starts_at->utc()),
+                        TextInput::make('reason')->label('Reason')->maxLength(255),
+                    ])
+                    ->action(function (Booking $record, array $data): void {
+                        /** @var User $actor */
+                        $actor = Auth::user();
+                        $chair = Chair::query()
+                            ->where('shop_id', $record->shop_id)
+                            ->where('is_active', true)
+                            ->findOrFail((int) $data['chair_id']);
+                        $newStart = CarbonImmutable::parse((string) $data['starts_at'])->utc();
+                        $reason = isset($data['reason']) ? (string) $data['reason'] : null;
+
+                        try {
+                            $updated = app(BookingService::class)->reschedule(
+                                $record,
+                                $chair,
+                                $newStart,
+                                $actor,
+                                enforceCutoff: false,
+                                reason: $reason,
+                            );
+                        } catch (SlotUnavailableException|InvalidBookingTransitionException $e) {
+                            Notification::make()->title($e->getMessage())->danger()->send();
+
+                            return;
+                        }
+
+                        app(BookingNotificationService::class)->scheduleBookingRescheduled($updated);
+                        Notification::make()->title('Booking rescheduled; deposit carried over and notifications queued')->success()->send();
                     }),
                 Action::make('cancel')
                     ->label('Cancel')

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/theme/fade_tokens.dart';
 import 'router.dart';
-import 'theme.dart';
 
 class BarberBookApp extends ConsumerWidget {
   const BarberBookApp({super.key});
@@ -13,8 +13,8 @@ class BarberBookApp extends ConsumerWidget {
 
     return MaterialApp.router(
       title: 'BarberBook',
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      theme: FadeTheme.light(),
+      darkTheme: FadeTheme.dark(),
       routerConfig: router,
     );
   }

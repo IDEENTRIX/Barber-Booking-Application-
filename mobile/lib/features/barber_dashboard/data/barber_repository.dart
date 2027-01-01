@@ -63,6 +63,89 @@ class BarberRepository {
     }
   }
 
+  Future<BookingRecord> rescheduleBooking(
+    String bookingRef, {
+    required int chairId,
+    required String startsAtUtc,
+    String? reason,
+  }) async {
+    try {
+      final res = await _api.dio.post<Map<String, dynamic>>(
+        '/barber/bookings/$bookingRef/reschedule',
+        data: {
+          'chair_id': chairId,
+          'starts_at': startsAtUtc,
+          if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+        },
+      );
+      return BookingRecord.fromJson(res.data!['data'] as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchTimeOff() async {
+    try {
+      final res = await _api.dio.get<Map<String, dynamic>>('/barber/exceptions');
+      final list = res.data?['data'] as List<dynamic>? ?? [];
+      return list.cast<Map<String, dynamic>>();
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> previewTimeOffConflicts({
+    int? chairId,
+    required String startsAtUtc,
+    required String endsAtUtc,
+  }) async {
+    try {
+      final res = await _api.dio.get<Map<String, dynamic>>(
+        '/barber/exceptions/conflicts',
+        queryParameters: {
+          if (chairId != null) 'chair_id': chairId,
+          'starts_at': startsAtUtc,
+          'ends_at': endsAtUtc,
+        },
+      );
+      return (res.data?['warnings'] as Map<String, dynamic>?) ?? const {};
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
+  Future<Map<String, dynamic>> createTimeOff({
+    int? chairId,
+    required String exceptionType,
+    required String startsAtUtc,
+    required String endsAtUtc,
+    String? reason,
+  }) async {
+    try {
+      final res = await _api.dio.post<Map<String, dynamic>>(
+        '/barber/exceptions',
+        data: {
+          if (chairId != null) 'chair_id': chairId,
+          'exception_type': exceptionType,
+          'starts_at': startsAtUtc,
+          'ends_at': endsAtUtc,
+          if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+        },
+      );
+      return res.data ?? const {};
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
+  Future<void> deleteTimeOff(int exceptionId) async {
+    try {
+      await _api.dio.delete<void>('/barber/exceptions/$exceptionId');
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
   Future<BarberStripeStatus> fetchStripeStatus() async {
     try {
       final res = await _api.dio.get<Map<String, dynamic>>('/barber/stripe/status');

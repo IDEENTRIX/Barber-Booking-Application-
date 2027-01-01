@@ -1,0 +1,193 @@
+/*
+ * The Fade — Shared Web & Filament Design Tokens (Direction A)
+ * Generated from /design/tokens.json. Do not hardcode colors in Blade or Filament screens.
+ * Licensed SIL OFL fonts: Big Shoulders Display + Instrument Sans.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  /* Light Theme (Default) */
+  --fade-bg: #F4F6F5;
+  --fade-surface: #FFFFFF;
+  --fade-surface-subtle: #EBF0EE;
+  --fade-ink: #14212B;
+  --fade-ink-muted: #465661;
+  --fade-border: #C9D4D0;
+  --fade-border-strong: #14212B;
+  --fade-primary: #0B5FA5;
+  --fade-primary-hover: #084980;
+  --fade-on-primary: #FFFFFF;
+  --fade-danger: #7A1F2B;
+  --fade-danger-hover: #5F1721;
+  --fade-on-danger: #FFFFFF;
+  --fade-danger-surface: #F6E9EB;
+  --fade-open-slot: #CFE6DC;
+  --fade-on-open-slot: #14212B;
+  --fade-booked-slot: #14212B;
+  --fade-on-booked-slot: #F4F6F5;
+  --fade-focus-ring: #0B5FA5;
+
+  /* Typography */
+  --fade-font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --fade-font-body: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Spacing */
+  --fade-space-xxs: 2px;
+  --fade-space-xs: 4px;
+  --fade-space-sm: 8px;
+  --fade-space-md: 12px;
+  --fade-space-lg: 16px;
+  --fade-space-xl: 24px;
+  --fade-space-2xl: 32px;
+  --fade-space-3xl: 48px;
+  --fade-touch-min: 48px;
+
+  /* Radius & Lines (crisp edges, almost no shadows) */
+  --fade-radius-none: 0px;
+  --fade-radius-xs: 2px;
+  --fade-radius-sm: 3px;
+  --fade-radius-md: 4px;
+  --fade-radius-pill: 999px;
+  --fade-stroke: 1px;
+  --fade-stroke-strong: 2px;
+
+  /* Motion */
+  --fade-motion-strip: 620ms;
+  --fade-motion-snap: 180ms;
+  --fade-motion-standard: 160ms;
+  --fade-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme='dark'],
+.dark {
+  --fade-bg: #0F1820;
+  --fade-surface: #16232E;
+  --fade-surface-subtle: #1E2F3D;
+  --fade-ink: #E8EFEC;
+  --fade-ink-muted: #9FB0B8;
+  --fade-border: #2D4252;
+  --fade-border-strong: #7FA49C;
+  --fade-primary: #5CA8E6;
+  --fade-primary-hover: #7ABAEF;
+  --fade-on-primary: #0A131A;
+  --fade-danger: #A83242;
+  --fade-danger-hover: #BF4353;
+  --fade-on-danger: #F9ECEE;
+  --fade-danger-surface: #33171D;
+  --fade-open-slot: #7FBFA8;
+  --fade-on-open-slot: #0A131A;
+  --fade-booked-slot: #0A131A;
+  --fade-on-booked-slot: #E8EFEC;
+  --fade-focus-ring: #5CA8E6;
+}
+
+/* Reusable semantic classes */
+.fade-display {
+  font-family: var(--fade-font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+
+.fade-body {
+  font-family: var(--fade-font-body);
+  color: var(--fade-ink);
+  background: var(--fade-bg);
+}
+
+.fade-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--fade-touch-min);
+  padding: 0 var(--fade-space-lg);
+  font-family: var(--fade-font-body);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  border-radius: var(--fade-radius-sm);
+  border: var(--fade-stroke) solid transparent;
+  cursor: pointer;
+  transition: background-color var(--fade-motion-standard) var(--fade-ease),
+              border-color var(--fade-motion-standard) var(--fade-ease);
+}
+.fade-btn:focus-visible {
+  outline: 3px solid var(--fade-focus-ring);
+  outline-offset: 2px;
+}
+.fade-btn-primary {
+  background: var(--fade-primary);
+  color: var(--fade-on-primary);
+}
+.fade-btn-primary:hover {
+  background: var(--fade-primary-hover);
+}
+.fade-btn-secondary {
+  background: var(--fade-surface);
+  color: var(--fade-ink);
+  border-color: var(--fade-border);
+}
+.fade-btn-secondary:hover {
+  border-color: var(--fade-border-strong);
+}
+.fade-btn-danger {
+  background: var(--fade-danger);
+  color: var(--fade-on-danger);
+}
+.fade-btn-danger:hover {
+  background: var(--fade-danger-hover);
+}
+
+/* Signature horizontal fade day strip */
+@keyframes fadeDayStripEnter {
+  from { opacity: 0.2; filter: brightness(0.7); }
+  to { opacity: 1; filter: brightness(1); }
+}
+
+.fade-strip {
+  position: relative;
+  min-height: 52px;
+  border: var(--fade-stroke) solid var(--fade-border-strong);
+  border-radius: var(--fade-radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--fade-booked-slot) 0%,
+    var(--fade-booked-slot) 26%,
+    var(--fade-ink-muted) 42%,
+    var(--fade-open-slot) 56%,
+    var(--fade-open-slot) 80%,
+    var(--fade-booked-slot) 90%
+  );
+  animation: fadeDayStripEnter var(--fade-motion-strip) var(--fade-ease) forwards;
+}
+
+.fade-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--fade-radius-xs);
+  border: var(--fade-stroke) solid var(--fade-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fade-ink);
+  background: var(--fade-surface-subtle);
+}
+.fade-status--open {
+  background: var(--fade-open-slot);
+  color: var(--fade-on-open-slot);
+  border-color: var(--fade-border-strong);
+}
+.fade-status--danger {
+  background: var(--fade-danger-surface);
+  color: var(--fade-danger);
+  border-color: var(--fade-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-strip,
+  .fade-btn {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+}

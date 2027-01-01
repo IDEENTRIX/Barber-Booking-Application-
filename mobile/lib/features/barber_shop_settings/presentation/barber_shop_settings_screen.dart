@@ -14,6 +14,7 @@ class BarberShopSettingsScreen extends ConsumerStatefulWidget {
 class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScreen> {
   final _nameCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
+  final _cutoffHoursCtrl = TextEditingController();
   bool _isPublished = false;
   bool _loading = true;
   bool _saving = false;
@@ -31,6 +32,7 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
   void dispose() {
     _nameCtrl.dispose();
     _cityCtrl.dispose();
+    _cutoffHoursCtrl.dispose();
     super.dispose();
   }
 
@@ -46,6 +48,8 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
       if (!mounted) return;
       _nameCtrl.text = (shop['name'] as String?) ?? '';
       _cityCtrl.text = (shop['city'] as String?) ?? '';
+      final cutoffMinutes = shop['free_cancellation_cutoff_minutes'] as int?;
+      _cutoffHoursCtrl.text = cutoffMinutes == null ? '' : (cutoffMinutes / 60).toString();
       _isPublished = (shop['is_published'] as bool?) ?? false;
       _stripeStatus = stripe;
     } catch (e) {
@@ -63,9 +67,13 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
       _success = null;
     });
     try {
+      final rawCutoff = _cutoffHoursCtrl.text.trim();
+      final cutoffMinutes = rawCutoff.isEmpty ? null : ((double.tryParse(rawCutoff) ?? 0) * 60).round();
+
       await ref.read(barberRepositoryProvider).updateShop({
         'name': _nameCtrl.text.trim(),
         'city': _cityCtrl.text.trim(),
+        'free_cancellation_cutoff_minutes': cutoffMinutes,
         'is_published': _isPublished,
       });
       if (!mounted) return;
@@ -105,6 +113,15 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
                     TextField(
                       controller: _cityCtrl,
                       decoration: const InputDecoration(labelText: 'City'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _cutoffHoursCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(
+                        labelText: 'Free cancellation & reschedule cut-off (hours)',
+                        helperText: 'Leave blank for free anytime. Enter 0 to keep deposits on client cancel.',
+                      ),
                     ),
                     const SizedBox(height: 8),
                     SwitchListTile(
