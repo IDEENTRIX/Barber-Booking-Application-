@@ -125,6 +125,7 @@
                     @endphp
                     @if($maxIdx > 0)
                         <div
+                            wire:key="fade-strip-{{ $serviceId }}-{{ $date }}-{{ count($slotKeys) }}"
                             x-data="{ keys: @js($slotKeys), idx: {{ $sliderIdx }} }"
                             style="margin-bottom: 12px;"
                         >
@@ -190,7 +191,7 @@
                 </p>
             </div>
 
-            @auth
+            @auth('web')
                 <button
                     type="button"
                     class="btn btn-primary"

@@ -3,6 +3,7 @@
 namespace App\Filament\Barber\Resources;
 
 use App\Enums\BookingStatus;
+use App\Enums\DepositStatus;
 use App\Exceptions\InvalidBookingTransitionException;
 use App\Exceptions\SlotUnavailableException;
 use App\Filament\Barber\Resources\BookingResource\Pages;
@@ -190,12 +191,21 @@ class BookingResource extends Resource
                         /** @var User $actor */
                         $actor = Auth::user();
                         $reason = isset($data['reason']) ? (string) $data['reason'] : null;
+                        $wasPaid = $record->deposit_minor_snapshot > 0 && $record->deposit_status === DepositStatus::Paid;
+
                         app(BookingStateMachine::class)->transition($record, BookingStatus::Cancelled, $actor->role->value, $actor, $reason);
-                        if ($record->deposit_minor_snapshot > 0) {
+
+                        if ($wasPaid) {
+                            $record->deposit_status = DepositStatus::RefundPending;
+                            $record->save();
                             IssueDepositRefundJob::dispatch($record->id, 'barber_cancel')->afterCommit();
                         }
+
                         app(BookingNotificationService::class)->scheduleBookingCancelled($record);
-                        Notification::make()->title('Booking cancelled; refund queued')->success()->send();
+                        Notification::make()
+                            ->title($wasPaid ? 'Booking cancelled; full refund queued' : 'Booking cancelled')
+                            ->success()
+                            ->send();
                     }),
             ]);
     }

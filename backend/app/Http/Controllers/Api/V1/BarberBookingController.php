@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\BookingStatus;
+use App\Enums\DepositStatus;
 use App\Exceptions\InvalidBookingTransitionException;
 use App\Exceptions\SlotUnavailableException;
 use App\Http\Controllers\Controller;
@@ -129,6 +130,9 @@ class BarberBookingController extends Controller
         /** @var User $actor */
         $actor = $request->user();
 
+        $wasPaidDeposit = $booking->deposit_minor_snapshot > 0
+            && $booking->deposit_status === DepositStatus::Paid;
+
         try {
             $updated = $stateMachine->transition($booking, $to, $actor->role->value, $actor, $reason);
         } catch (InvalidBookingTransitionException $e) {
@@ -139,7 +143,7 @@ class BarberBookingController extends Controller
             match ($to) {
                 BookingStatus::Completed => IssueDepositTransferJob::dispatch($updated->id, 'completed')->afterCommit(),
                 BookingStatus::NoShow => IssueDepositTransferJob::dispatch($updated->id, 'no_show')->afterCommit(),
-                BookingStatus::Cancelled => IssueDepositRefundJob::dispatch($updated->id, 'barber_cancel')->afterCommit(),
+                BookingStatus::Cancelled => $this->queueBarberRefundIfPaid($updated, $wasPaidDeposit),
                 default => null,
             };
         }
@@ -149,5 +153,17 @@ class BarberBookingController extends Controller
         }
 
         return new BookingResource($updated);
+    }
+
+    private function queueBarberRefundIfPaid(Booking $booking, bool $wasPaidDeposit): void
+    {
+        if (! $wasPaidDeposit) {
+            return;
+        }
+
+        $booking->deposit_status = DepositStatus::RefundPending;
+        $booking->save();
+
+        IssueDepositRefundJob::dispatch($booking->id, 'barber_cancel')->afterCommit();
     }
 }

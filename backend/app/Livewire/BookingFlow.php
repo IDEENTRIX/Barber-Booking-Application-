@@ -82,6 +82,17 @@ class BookingFlow extends Component
 
     public function selectSlot(string $key): void
     {
+        $validKeys = array_map(
+            static fn (array $slot): string => $slot['chair_id'].'|'.$slot['starts_at'],
+            $this->availableSlots,
+        );
+
+        if (! in_array($key, $validKeys, true)) {
+            $this->errorMessage = 'That time slot is no longer available. Please select another.';
+
+            return;
+        }
+
         $this->selectedSlotKey = $key;
         $this->errorMessage = null;
     }
@@ -91,14 +102,14 @@ class BookingFlow extends Component
         $this->errorMessage = null;
 
         /** @var User|null $client */
-        $client = Auth::user();
+        $client = Auth::guard('web')->user();
         if ($client === null) {
             $this->errorMessage = 'Please sign in before holding a slot.';
 
             return;
         }
 
-        if ($this->serviceId === null || $this->selectedSlotKey === '') {
+        if ($this->serviceId === null || $this->selectedSlotKey === '' || ! str_contains($this->selectedSlotKey, '|')) {
             $this->errorMessage = 'Select a service and an open time slot.';
 
             return;
