@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/fade_components.dart';
 import '../../../core/widgets/state_views.dart';
@@ -123,7 +124,14 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 value: user.smsOptIn,
                 onChanged: _busy ? null : _toggleSms,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
+              FadeButton(
+                label: 'Payments & Deposits',
+                variant: FadeButtonVariant.secondary,
+                fullWidth: true,
+                onPressed: () => context.push('/payments'),
+              ),
+              const SizedBox(height: 12),
               FadeButton(
                 label: 'Sign out',
                 variant: FadeButtonVariant.secondary,

@@ -52,7 +52,8 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('/me', [AuthController::class, 'updateMe']);
         Route::delete('/me', [AuthController::class, 'deleteAccount']);
 
-        // Client bookings
+        // Client bookings & payments
+        Route::get('/payments', [PaymentController::class, 'clientIndex']);
         Route::get('/bookings', [ClientBookingController::class, 'index']);
         Route::post('/bookings', [ClientBookingController::class, 'store'])
             ->middleware('throttle:bookings-create');

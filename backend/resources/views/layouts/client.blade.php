@@ -740,6 +740,7 @@
                 <a href="{{ route('shops.index') }}" class="{{ request()->routeIs('shops.*') ? 'is-active' : '' }}">Directory</a>
                 @auth
                     <a href="{{ route('web.bookings') }}" class="{{ request()->routeIs('web.bookings*') ? 'is-active' : '' }}">My Bookings</a>
+                    <a href="{{ route('web.payments') }}" class="{{ request()->routeIs('web.payments*') ? 'is-active' : '' }}">Payments</a>
                     <a href="{{ route('web.account') }}" class="{{ request()->routeIs('web.account*') ? 'is-active' : '' }}">Account</a>
                     @if(auth()->user()->role->canAccessBarberDashboard())
                         <a class="nav-pill" href="/barber">Barber Studio</a>

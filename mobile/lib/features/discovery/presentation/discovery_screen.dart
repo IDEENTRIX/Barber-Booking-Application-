@@ -62,6 +62,12 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
             icon: const Icon(Icons.event_note_outlined),
           ),
           IconButton(
+            tooltip: 'Payments',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            onPressed: () => context.push('/payments'),
+            icon: const Icon(Icons.payments_outlined),
+          ),
+          IconButton(
             tooltip: 'Account',
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             onPressed: () => context.push('/account'),

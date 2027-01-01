@@ -15,6 +15,7 @@ import '../features/booking/presentation/booking_wizard_screen.dart';
 import '../features/discovery/models/shop_models.dart';
 import '../features/discovery/presentation/discovery_screen.dart';
 import '../features/my_bookings/presentation/my_bookings_screen.dart';
+import '../features/payments/presentation/payments_screen.dart';
 import '../features/shop_profile/presentation/shop_detail_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -59,6 +60,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/account', builder: (_, __) => const AccountScreen()),
       GoRoute(path: '/discover', builder: (_, __) => const DiscoveryScreen()),
       GoRoute(path: '/bookings', builder: (_, __) => const MyBookingsScreen()),
+      GoRoute(path: '/payments', builder: (_, __) => const PaymentsScreen()),
       GoRoute(
         path: '/shops/:slug',
         builder: (_, state) => ShopDetailScreen(slug: state.pathParameters['slug']!),

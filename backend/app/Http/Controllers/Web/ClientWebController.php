@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Enums\BookingStatus;
 use App\Enums\DepositStatus;
+use App\Enums\PaymentStatus;
 use App\Exceptions\CancellationCutoffPassedException;
 use App\Exceptions\InvalidBookingTransitionException;
 use App\Exceptions\SlotUnavailableException;
@@ -12,6 +13,7 @@ use App\Jobs\IssueDepositRefundJob;
 use App\Jobs\IssueDepositTransferJob;
 use App\Models\Booking;
 use App\Models\Chair;
+use App\Models\Payment;
 use App\Models\Shop;
 use App\Models\User;
 use App\Services\BookingNotificationService;
@@ -76,6 +78,52 @@ class ClientWebController extends Controller
             ->paginate(20);
 
         return view('bookings.index', ['bookings' => $bookings]);
+    }
+
+    public function payments(Request $request): View
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $payments = Payment::query()
+            ->with(['booking.shop', 'refunds'])
+            ->whereHas('booking', fn ($q) => $q->where('client_user_id', $user->id))
+            ->orderByDesc('created_at')
+            ->get();
+
+        $firstPayment = $payments->first();
+        $currency = $firstPayment !== null ? $firstPayment->currency_code : (string) config('barberflow.currency', 'USD');
+
+        $totalPaidMinor = 0;
+        $totalRefundedMinor = 0;
+        $heldMinor = 0;
+        $keptMinor = 0;
+
+        foreach ($payments as $payment) {
+            if (in_array($payment->status, [PaymentStatus::Succeeded, PaymentStatus::Refunded, PaymentStatus::Disputed], true)) {
+                $totalPaidMinor += $payment->amount_minor;
+            }
+            if ($payment->status === PaymentStatus::Refunded || $payment->booking->deposit_status === DepositStatus::Refunded) {
+                $totalRefundedMinor += $payment->amount_minor;
+            }
+            if ($payment->booking->deposit_status === DepositStatus::Paid) {
+                $heldMinor += $payment->amount_minor;
+            }
+            if ($payment->booking->deposit_status === DepositStatus::Kept) {
+                $keptMinor += $payment->amount_minor;
+            }
+        }
+
+        return view('payments.index', [
+            'payments' => $payments,
+            'currency' => $currency,
+            'summary' => [
+                'total_paid_minor' => $totalPaidMinor,
+                'total_refunded_minor' => $totalRefundedMinor,
+                'held_minor' => $heldMinor,
+                'kept_minor' => $keptMinor,
+            ],
+        ]);
     }
 
     public function rescheduleBooking(
