@@ -1,0 +1,99 @@
+# Render Blueprint — Web-first BarberBook Launch (PostgreSQL + PostGIS + Redis)
+# Note: Enable `postgis` and `btree_gist` extensions in your Postgres database before first boot.
+
+services:
+  - type: web
+    name: barberbook-web
+    runtime: docker
+    dockerfilePath: ./docker/php/Dockerfile.prod
+    dockerContext: .
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: BarberBook
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        generateValue: true
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        sync: false
+      - key: CACHE_STORE
+        value: redis
+      - key: QUEUE_CONNECTION
+        value: redis
+      - key: SESSION_DRIVER
+        value: redis
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: barberbook-redis
+          property: connectionString
+      - key: BARBERFLOW_COUNTRY
+        value: US
+      - key: BARBERFLOW_CURRENCY
+        value: USD
+      - key: BARBERFLOW_ENFORCE_SUBSCRIPTION
+        value: "true"
+      - key: BARBERFLOW_PHOTOS_DISK
+        value: public
+      - key: TWILIO_ENABLED
+        value: "false"
+      - key: STRIPE_KEY
+        sync: false
+      - key: STRIPE_SECRET
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_CASHIER_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICE_PER_CHAIR
+        sync: false
+      - key: STRIPE_PRICE_WHOLE_SHOP
+        sync: false
+
+  - type: worker
+    name: barberbook-horizon
+    runtime: docker
+    dockerfilePath: ./docker/php/Dockerfile.prod
+    dockerContext: .
+    dockerCommand: php artisan horizon
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        sync: false
+      - key: QUEUE_CONNECTION
+        value: redis
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: barberbook-redis
+          property: connectionString
+
+  - type: cron
+    name: barberbook-scheduler
+    runtime: docker
+    dockerfilePath: ./docker/php/Dockerfile.prod
+    dockerContext: .
+    schedule: "* * * * *"
+    dockerCommand: php artisan schedule:run
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        sync: false
+
+  - type: redis
+    name: barberbook-redis
+    ipAllowList: []
+    plan: starter

@@ -10,6 +10,9 @@
     <meta property="og:description" content="@yield('meta_description', 'Book local barbershops online with transparent deposits and reminders.')">
     <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:url" content="@yield('canonical', url()->current())">
+    <meta name="theme-color" content="#0B5FA5">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/images/icon-fade.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/css/fade-tokens.css">
     <script>
         (function () {

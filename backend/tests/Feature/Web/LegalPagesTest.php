@@ -27,6 +27,7 @@ class LegalPagesTest extends TestCase
             ->assertOk()
             ->assertSee(route('legal.privacy'), false)
             ->assertSee(route('legal.terms'), false)
-            ->assertSee(route('legal.refund'), false);
+            ->assertSee(route('legal.refund'), false)
+            ->assertSee('/manifest.webmanifest', false);
     }
 }

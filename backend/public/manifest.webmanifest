@@ -1,0 +1,17 @@
+{
+  "name": "BarberBook — The Fade",
+  "short_name": "BarberBook",
+  "description": "Find a barber, drag to pick an open time, lock your chair with a transparent deposit, and get reminders.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F6F5",
+  "theme_color": "#0B5FA5",
+  "icons": [
+    {
+      "src": "/images/icon-fade.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
