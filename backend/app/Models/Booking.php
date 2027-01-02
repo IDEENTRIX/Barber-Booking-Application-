@@ -183,7 +183,7 @@ class Booking extends Model
      */
     public function shop(): BelongsTo
     {
-        return $this->belongsTo(Shop::class);
+        return $this->belongsTo(Shop::class)->withTrashed();
     }
 
     /**
@@ -191,7 +191,7 @@ class Booking extends Model
      */
     public function chair(): BelongsTo
     {
-        return $this->belongsTo(Chair::class);
+        return $this->belongsTo(Chair::class)->withTrashed();
     }
 
     /**
@@ -199,7 +199,7 @@ class Booking extends Model
      */
     public function client(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'client_user_id');
+        return $this->belongsTo(User::class, 'client_user_id')->withTrashed();
     }
 
     /**
@@ -207,7 +207,7 @@ class Booking extends Model
      */
     public function service(): BelongsTo
     {
-        return $this->belongsTo(Service::class);
+        return $this->belongsTo(Service::class)->withTrashed();
     }
 
     /**

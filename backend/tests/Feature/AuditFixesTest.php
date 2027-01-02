@@ -225,4 +225,44 @@ class AuditFixesTest extends TestCase
         $job = new SendBookingNotificationJob(1);
         $this->assertSame([30, 120, 600], $job->backoff);
     }
+
+    public function test_client_bookings_and_payments_still_render_after_shop_and_chair_soft_delete(): void
+    {
+        $client = User::factory()->client()->create();
+        $shop = Shop::factory()->create(['name' => 'Closed Shop']);
+        $chair = Chair::factory()->create(['shop_id' => $shop->id, 'display_name' => 'Chair X']);
+        $booking = Booking::factory()->create([
+            'shop_id' => $shop->id,
+            'chair_id' => $chair->id,
+            'client_user_id' => $client->id,
+            'deposit_minor_snapshot' => 1500,
+        ]);
+        Payment::query()->create([
+            'booking_id' => $booking->id,
+            'stripe_payment_intent_id' => 'pi_deleted_shop_1',
+            'amount_minor' => 1500,
+            'currency_code' => 'USD',
+            'status' => PaymentStatus::Refunded,
+            'idempotency_key' => 'pi-deleted-shop-1',
+        ]);
+
+        $chair->delete();
+        $shop->delete();
+
+        $this->actingAs($client, 'web')
+            ->get('/my-bookings')
+            ->assertOk()
+            ->assertSee('Closed Shop', false)
+            ->assertSee('Chair X', false);
+
+        $this->actingAs($client, 'web')
+            ->get('/payments')
+            ->assertOk()
+            ->assertSee('Closed Shop', false);
+
+        Sanctum::actingAs($client);
+        $this->getJson('/api/v1/payments')
+            ->assertOk()
+            ->assertJsonPath('data.0.shop_name', 'Closed Shop');
+    }
 }
