@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\SmsOptOut;
 use App\Models\User;
+use App\Support\PhoneNumber;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -53,12 +54,19 @@ class WebAuthController extends Controller
 
     public function register(Request $request): RedirectResponse
     {
+        $request->merge([
+            'email' => Str::lower(trim((string) $request->input('email', ''))),
+            'phone_e164' => PhoneNumber::normalize((string) $request->input('phone_e164', '')),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:255', 'unique:users,email'],
             'phone_e164' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
             'password' => ['required', 'string', 'confirmed', PasswordRule::min(8)->letters()->numbers()],
             'sms_opt_in' => ['sometimes', 'boolean'],
+        ], [
+            'phone_e164.regex' => PhoneNumber::validationMessage(),
         ]);
 
         $smsOptIn = $request->boolean('sms_opt_in', true);
@@ -147,11 +155,17 @@ class WebAuthController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        $request->merge([
+            'phone_e164' => PhoneNumber::normalize((string) $request->input('phone_e164', '')),
+        ]);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'phone_e164' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
             'preferred_timezone' => ['required', 'string', 'timezone'],
             'sms_opt_in' => ['sometimes', 'boolean'],
+        ], [
+            'phone_e164.regex' => PhoneNumber::validationMessage(),
         ]);
 
         $phoneChanged = $data['phone_e164'] !== $user->phone_e164;

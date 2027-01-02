@@ -93,12 +93,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
-                    labelText: 'Phone (E.164)',
-                    hintText: '+15551234567',
+                    labelText: 'Mobile phone',
+                    hintText: '8887779990 or +15551234567',
                   ),
                   validator: (v) {
-                    if (v == null || !RegExp(r'^\+[1-9]\d{6,14}$').hasMatch(v.trim())) {
-                      return 'Use E.164 format, e.g. +15551234567';
+                    final raw = (v ?? '').trim();
+                    final digits = raw.replaceAll(RegExp(r'\D'), '');
+                    final isE164 = RegExp(r'^\+[1-9]\d{6,14}$').hasMatch(
+                      raw.startsWith('+') ? '+$digits' : raw,
+                    );
+                    final isUs10 =
+                        !raw.startsWith('+') && digits.length == 10;
+                    final isUs11 = !raw.startsWith('+') &&
+                        digits.length == 11 &&
+                        digits.startsWith('1');
+                    if (!isE164 && !isUs10 && !isUs11) {
+                      return 'Enter a 10-digit US number or +country code.';
                     }
                     return null;
                   },

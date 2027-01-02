@@ -22,8 +22,8 @@
                 <input id="name" name="name" type="text" value="{{ old('name', $user->name) }}" required>
             </div>
             <div style="margin-bottom: 14px;">
-                <label for="phone_e164">Mobile phone (E.164)</label>
-                <input id="phone_e164" name="phone_e164" type="tel" value="{{ old('phone_e164', $user->phone_e164) }}" required>
+                <label for="phone_e164">Mobile phone</label>
+                <input id="phone_e164" name="phone_e164" type="tel" value="{{ old('phone_e164', $user->phone_e164) }}" placeholder="e.g. 8887779990 or +15551234567" required autocomplete="tel">
             </div>
             <div style="margin-bottom: 14px;">
                 <label for="preferred_timezone">Time zone (IANA)</label>

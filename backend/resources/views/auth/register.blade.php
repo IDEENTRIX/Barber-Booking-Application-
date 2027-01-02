@@ -24,8 +24,11 @@
             <input id="email" name="email" type="email" value="{{ old('email') }}" required autocomplete="email">
         </div>
         <div style="margin-bottom: 14px;">
-            <label for="phone_e164">Mobile phone (E.164, e.g. +15551234567)</label>
-            <input id="phone_e164" name="phone_e164" type="tel" value="{{ old('phone_e164') }}" required>
+            <label for="phone_e164">Mobile phone</label>
+            <input id="phone_e164" name="phone_e164" type="tel" value="{{ old('phone_e164') }}" placeholder="e.g. 8887779990 or +15551234567" required autocomplete="tel">
+            <div style="font-size: 0.78rem; color: var(--fade-ink-muted); margin-top: 4px;">
+                Enter a 10-digit US number (auto-saved with <code>+1</code>) or an international number starting with <code>+</code>.
+            </div>
         </div>
         <div style="margin-bottom: 14px;">
             <label for="password">Password</label>

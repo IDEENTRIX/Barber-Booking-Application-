@@ -77,6 +77,35 @@ class AuthTest extends TestCase
             ->assertJsonValidationErrors(['phone_e164', 'password']);
     }
 
+    public function test_registration_normalizes_ten_digit_us_phone_on_api_and_web(): void
+    {
+        $api = $this->postJson('/api/v1/auth/register/client', [
+            'name' => 'Sam Taylor',
+            'email' => 'sam@example.com',
+            'phone_e164' => '(888) 777-9990',
+            'password' => 'StrongPass1',
+            'password_confirmation' => 'StrongPass1',
+        ]);
+
+        $api->assertCreated()
+            ->assertJsonPath('user.phone_e164', '+18887779990');
+
+        $web = $this->post('/register', [
+            'name' => 'Jorden Lee',
+            'email' => 'jorden-test@example.com',
+            'phone_e164' => '8887779990',
+            'password' => 'StrongPass1',
+            'password_confirmation' => 'StrongPass1',
+            'sms_opt_in' => '1',
+        ]);
+
+        $web->assertRedirect(route('shops.index'));
+        $this->assertDatabaseHas('users', [
+            'email' => 'jorden-test@example.com',
+            'phone_e164' => '+18887779990',
+        ]);
+    }
+
     public function test_user_can_login_and_logout_revokes_token(): void
     {
         $user = User::factory()->create([
