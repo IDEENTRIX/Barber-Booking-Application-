@@ -68,13 +68,18 @@ class ApiClient {
         return const ApiException('Please sign in again.', statusCode: 401);
       }
       if (statusCode == 403) {
-        return const ApiException('You do not have permission for this action.', statusCode: 403);
+        return const ApiException('You do not have permission for this action.',
+            statusCode: 403);
       }
       if (statusCode == 409) {
-        return const ApiException('That time slot was just taken. Please pick another.', statusCode: 409);
+        return const ApiException(
+            'That time slot was just taken. Please pick another.',
+            statusCode: 409);
       }
       if (statusCode == 429) {
-        return const ApiException('Too many requests. Please wait a moment and try again.', statusCode: 429);
+        return const ApiException(
+            'Too many requests. Please wait a moment and try again.',
+            statusCode: 429);
       }
 
       return ApiException(

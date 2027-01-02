@@ -11,7 +11,8 @@ Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
   final confirmed = await showFadeConfirmDialog(
     context,
     title: 'Sign out?',
-    body: 'You will be signed out of BarberBook on this device. You can sign back in anytime.',
+    body:
+        'You will be signed out of BarberBook on this device. You can sign back in anytime.',
     confirmLabel: 'Sign out',
     cancelLabel: 'Stay signed in',
     destructive: true,

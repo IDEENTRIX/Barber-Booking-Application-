@@ -26,9 +26,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       _statusMessage = null;
     });
     try {
-      await ref.read(authControllerProvider.notifier).updateProfile(smsOptIn: value);
+      await ref
+          .read(authControllerProvider.notifier)
+          .updateProfile(smsOptIn: value);
       if (!mounted) return;
-      setState(() => _statusMessage = value ? 'SMS reminders enabled.' : 'SMS reminders paused.');
+      setState(() => _statusMessage =
+          value ? 'SMS reminders enabled.' : 'SMS reminders paused.');
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString());
@@ -46,7 +49,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('This anonymizes your profile and signs you out permanently.'),
+            const Text(
+                'This anonymizes your profile and signs you out permanently.'),
             const SizedBox(height: 12),
             TextField(
               controller: passwordCtrl,
@@ -56,8 +60,12 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Delete')),
         ],
       ),
     );
@@ -113,14 +121,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(user.name),
-                subtitle: Text('${user.email}\n${user.phoneE164 ?? 'No phone'}'),
+                subtitle:
+                    Text('${user.email}\n${user.phoneE164 ?? 'No phone'}'),
                 isThreeLine: true,
               ),
               const Divider(),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('SMS booking reminders'),
-                subtitle: const Text('Receive confirmation and reminder texts.'),
+                subtitle:
+                    const Text('Receive confirmation and reminder texts.'),
                 value: user.smsOptIn,
                 onChanged: _busy ? null : _toggleSms,
               ),
@@ -141,7 +151,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
               const SizedBox(height: 12),
               TextButton.icon(
                 onPressed: _busy ? null : _confirmDeleteAccount,
-                icon: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
+                icon: Icon(Icons.delete_outline,
+                    color: Theme.of(context).colorScheme.error),
                 label: Text(
                   'Delete account',
                   style: TextStyle(color: Theme.of(context).colorScheme.error),

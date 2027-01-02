@@ -33,11 +33,16 @@ class AuthRepository {
     }
   }
 
-  Future<AppUser> login({required String email, required String password}) async {
+  Future<AppUser> login(
+      {required String email, required String password}) async {
     try {
       final res = await _api.dio.post<Map<String, dynamic>>(
         '/auth/login',
-        data: {'email': email, 'password': password, 'device_name': 'flutter-mobile'},
+        data: {
+          'email': email,
+          'password': password,
+          'device_name': 'flutter-mobile'
+        },
       );
       final body = res.data!;
       await _storage.writeToken(body['token'] as String);
@@ -57,7 +62,8 @@ class AuthRepository {
     required bool smsOptIn,
   }) async {
     try {
-      final endpoint = asBarber ? '/auth/register/barber' : '/auth/register/client';
+      final endpoint =
+          asBarber ? '/auth/register/barber' : '/auth/register/client';
       final res = await _api.dio.post<Map<String, dynamic>>(
         endpoint,
         data: {
@@ -102,7 +108,8 @@ class AuthRepository {
         if (timezone != null) 'preferred_timezone': timezone,
         if (smsOptIn != null) 'sms_opt_in': smsOptIn,
       };
-      final res = await _api.dio.patch<Map<String, dynamic>>('/me', data: payload);
+      final res =
+          await _api.dio.patch<Map<String, dynamic>>('/me', data: payload);
       return AppUser.fromJson(res.data!['data'] as Map<String, dynamic>);
     } catch (e) {
       throw ApiClient.mapError(e);

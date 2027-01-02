@@ -8,10 +8,12 @@ class BarberShopSettingsScreen extends ConsumerStatefulWidget {
   const BarberShopSettingsScreen({super.key});
 
   @override
-  ConsumerState<BarberShopSettingsScreen> createState() => _BarberShopSettingsScreenState();
+  ConsumerState<BarberShopSettingsScreen> createState() =>
+      _BarberShopSettingsScreenState();
 }
 
-class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScreen> {
+class _BarberShopSettingsScreenState
+    extends ConsumerState<BarberShopSettingsScreen> {
   final _nameCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
   final _cutoffHoursCtrl = TextEditingController();
@@ -57,7 +59,8 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
       _nameCtrl.text = (shop['name'] as String?) ?? '';
       _cityCtrl.text = (shop['city'] as String?) ?? '';
       final cutoffMinutes = shop['free_cancellation_cutoff_minutes'] as int?;
-      _cutoffHoursCtrl.text = cutoffMinutes == null ? '' : (cutoffMinutes / 60).toString();
+      _cutoffHoursCtrl.text =
+          cutoffMinutes == null ? '' : (cutoffMinutes / 60).toString();
       _bufferMinutesCtrl.text = '${shop['buffer_minutes'] ?? 0}';
       _minNoticeCtrl.text = '${shop['min_notice_minutes'] ?? 0}';
       _maxAdvanceDaysCtrl.text = '${shop['max_advance_days'] ?? 60}';
@@ -80,7 +83,9 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
     });
     try {
       final rawCutoff = _cutoffHoursCtrl.text.trim();
-      final cutoffMinutes = rawCutoff.isEmpty ? null : ((double.tryParse(rawCutoff) ?? 0) * 60).round();
+      final cutoffMinutes = rawCutoff.isEmpty
+          ? null
+          : ((double.tryParse(rawCutoff) ?? 0) * 60).round();
 
       await ref.read(barberRepositoryProvider).updateShop({
         'name': _nameCtrl.text.trim(),
@@ -89,7 +94,8 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
         'buffer_minutes': int.tryParse(_bufferMinutesCtrl.text.trim()) ?? 0,
         'min_notice_minutes': int.tryParse(_minNoticeCtrl.text.trim()) ?? 0,
         'max_advance_days': int.tryParse(_maxAdvanceDaysCtrl.text.trim()) ?? 60,
-        'no_show_grace_minutes': int.tryParse(_noShowGraceCtrl.text.trim()) ?? 10,
+        'no_show_grace_minutes':
+            int.tryParse(_noShowGraceCtrl.text.trim()) ?? 10,
         'is_published': _isPublished,
       });
       if (!mounted) return;
@@ -133,10 +139,13 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
                     const SizedBox(height: 12),
                     TextField(
                       controller: _cutoffHoursCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(
-                        labelText: 'Free cancellation & reschedule cut-off (hours)',
-                        helperText: 'Leave blank for free anytime. Enter 0 to keep deposits on client cancel.',
+                        labelText:
+                            'Free cancellation & reschedule cut-off (hours)',
+                        helperText:
+                            'Leave blank for free anytime. Enter 0 to keep deposits on client cancel.',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -145,7 +154,8 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
                         labelText: 'Clean-up buffer after service (minutes)',
-                        helperText: 'Blocks chair time after each cut. Hidden from clients.',
+                        helperText:
+                            'Blocks chair time after each cut. Hidden from clients.',
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -170,7 +180,8 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
                         labelText: 'No-show grace period (minutes)',
-                        helperText: 'Barbers can mark no-show only after this delay.',
+                        helperText:
+                            'Barbers can mark no-show only after this delay.',
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -193,11 +204,16 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Payouts & Subscription (Read-Only)', style: Theme.of(context).textTheme.titleMedium),
+                              Text('Payouts & Subscription (Read-Only)',
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
                               const SizedBox(height: 6),
-                              Text('Stripe onboarding: ${_stripeStatus!.onboardingStatus}'),
-                              Text('Payouts enabled: ${_stripeStatus!.payoutsEnabled ? 'Yes' : 'No'}'),
-                              Text('Subscription plan: ${_stripeStatus!.subscriptionPlanType} (${_stripeStatus!.subscriptionActive ? 'active' : 'inactive'})'),
+                              Text(
+                                  'Stripe onboarding: ${_stripeStatus!.onboardingStatus}'),
+                              Text(
+                                  'Payouts enabled: ${_stripeStatus!.payoutsEnabled ? 'Yes' : 'No'}'),
+                              Text(
+                                  'Subscription plan: ${_stripeStatus!.subscriptionPlanType} (${_stripeStatus!.subscriptionActive ? 'active' : 'inactive'})'),
                               const SizedBox(height: 8),
                               const Text(
                                 'Subscriptions and Stripe onboarding are managed on the web dashboard only (/barber).',

@@ -88,7 +88,8 @@ class FadeTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        Text(label,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: FadeSpacing.xs),
         TextField(
           controller: controller,
@@ -149,7 +150,8 @@ class FadeStatusLabel extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             text,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
+            style:
+                TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
           ),
         ],
       ),
@@ -187,11 +189,13 @@ class FadeTimePicker extends StatelessWidget {
           border: Border.all(color: c.border),
           borderRadius: FadeRadius.sm,
         ),
-        child: Text('No open times on this day.', style: TextStyle(color: c.inkMuted)),
+        child: Text('No open times on this day.',
+            style: TextStyle(color: c.inkMuted)),
       );
     }
 
-    final reducedMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reducedMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final safeIdx = selectedIndex.clamp(0, slots.length - 1);
 
     return Column(
@@ -201,7 +205,8 @@ class FadeTimePicker extends StatelessWidget {
           tween: Tween(begin: reducedMotion ? 1.0 : 0.25, end: 1.0),
           duration: reducedMotion ? Duration.zero : FadeMotion.stripEntrance,
           curve: FadeMotion.curve,
-          builder: (context, opacity, child) => Opacity(opacity: opacity, child: child),
+          builder: (context, opacity, child) =>
+              Opacity(opacity: opacity, child: child),
           child: Container(
             height: 52,
             decoration: BoxDecoration(
@@ -227,7 +232,9 @@ class FadeTimePicker extends StatelessWidget {
           ),
         ),
         const SizedBox(height: FadeSpacing.md),
-        Text('Or tap a time', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.inkMuted)),
+        Text('Or tap a time',
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w600, color: c.inkMuted)),
         const SizedBox(height: FadeSpacing.xs),
         Wrap(
           spacing: FadeSpacing.sm,
@@ -241,8 +248,10 @@ class FadeTimePicker extends StatelessWidget {
                   onTap: () => onSelected(i),
                   borderRadius: FadeRadius.sm,
                   child: Container(
-                    constraints: const BoxConstraints(minHeight: FadeSpacing.touchMin, minWidth: 112),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    constraints: const BoxConstraints(
+                        minHeight: FadeSpacing.touchMin, minWidth: 112),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: i == safeIdx ? c.openSlot : c.surface,
                       border: Border.all(
@@ -257,9 +266,11 @@ class FadeTimePicker extends StatelessWidget {
                       children: [
                         Text(
                           slots[i].label,
-                          style: FadeTypography.price(c.ink).copyWith(fontSize: 20),
+                          style: FadeTypography.price(c.ink)
+                              .copyWith(fontSize: 20),
                         ),
-                        Text(slots[i].chairName, style: TextStyle(fontSize: 12, color: c.inkMuted)),
+                        Text(slots[i].chairName,
+                            style: TextStyle(fontSize: 12, color: c.inkMuted)),
                       ],
                     ),
                   ),
@@ -312,13 +323,20 @@ class FadeBookingCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: FadeSpacing.xs),
-          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          Text(title,
+              style:
+                  const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           Text(subtitle, style: TextStyle(fontSize: 13, color: c.inkMuted)),
           const SizedBox(height: FadeSpacing.xs),
-          Text(depositLine, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.ink)),
+          Text(depositLine,
+              style: TextStyle(
+                  fontSize: 12, fontWeight: FontWeight.w600, color: c.ink)),
           if (actions.isNotEmpty) ...[
             const SizedBox(height: FadeSpacing.md),
-            Wrap(spacing: FadeSpacing.sm, runSpacing: FadeSpacing.sm, children: actions),
+            Wrap(
+                spacing: FadeSpacing.sm,
+                runSpacing: FadeSpacing.sm,
+                children: actions),
           ],
         ],
       ),
@@ -350,7 +368,8 @@ class FadeBarberRow extends StatelessWidget {
     final c = context.fade;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: FadeSpacing.md),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
+      decoration:
+          BoxDecoration(border: Border(bottom: BorderSide(color: c.border))),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -360,8 +379,11 @@ class FadeBarberRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(shopName, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-                    Text(meta, style: TextStyle(fontSize: 12, color: c.inkMuted)),
+                    Text(shopName,
+                        style: const TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.w700)),
+                    Text(meta,
+                        style: TextStyle(fontSize: 12, color: c.inkMuted)),
                   ],
                 ),
               ),
@@ -381,7 +403,8 @@ class FadeBarberRow extends StatelessWidget {
                   widthFactor: bookedFraction.clamp(0.0, 1.0),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [c.bookedSlot, c.inkMuted]),
+                      gradient:
+                          LinearGradient(colors: [c.bookedSlot, c.inkMuted]),
                     ),
                   ),
                 ),
@@ -392,7 +415,9 @@ class FadeBarberRow extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Next open: $nextOpenLabel', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              Text('Next open: $nextOpenLabel',
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w600)),
               FadeButton(label: 'Book $nextOpenLabel', onPressed: onBook),
             ],
           ),
@@ -458,7 +483,9 @@ Future<bool> showFadeConfirmDialog(
         ),
         FadeButton(
           label: confirmLabel,
-          variant: destructive ? FadeButtonVariant.danger : FadeButtonVariant.primary,
+          variant: destructive
+              ? FadeButtonVariant.danger
+              : FadeButtonVariant.primary,
           onPressed: () => Navigator.pop(ctx, true),
         ),
       ],

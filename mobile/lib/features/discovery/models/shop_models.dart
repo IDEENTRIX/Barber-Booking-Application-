@@ -31,7 +31,8 @@ class ShopServiceItem {
   final int depositMinor;
   final String currencyCode;
 
-  factory ShopServiceItem.fromJson(Map<String, dynamic> json) => ShopServiceItem(
+  factory ShopServiceItem.fromJson(Map<String, dynamic> json) =>
+      ShopServiceItem(
         id: json['id'] as int,
         name: json['name'] as String,
         description: json['description'] as String?,

@@ -22,7 +22,8 @@ class BookingWizardScreen extends ConsumerStatefulWidget {
   final ShopServiceItem service;
 
   @override
-  ConsumerState<BookingWizardScreen> createState() => _BookingWizardScreenState();
+  ConsumerState<BookingWizardScreen> createState() =>
+      _BookingWizardScreenState();
 }
 
 class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
@@ -74,7 +75,8 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
       );
 
       if (widget.service.depositMinor > 0) {
-        final clientSecret = await repo.createPaymentIntentClientSecret(booking.bookingRef);
+        final clientSecret =
+            await repo.createPaymentIntentClientSecret(booking.bookingRef);
 
         await Stripe.instance.initPaymentSheet(
           paymentSheetParameters: SetupPaymentSheetParameters(
@@ -93,7 +95,8 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
       });
     } on StripeException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.error.localizedMessage ?? 'Payment cancelled or failed.');
+      setState(() =>
+          _error = e.error.localizedMessage ?? 'Payment cancelled or failed.');
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = e.toString());
@@ -163,9 +166,11 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: slots.map((slot) {
-                    final selected = _selectedSlot?.startsAtUtc == slot.startsAtUtc &&
-                        _selectedSlot?.chairId == slot.chairId;
-                    final label = '${slot.localStartsAt.substring(11, 16)} (${slot.chairName})';
+                    final selected =
+                        _selectedSlot?.startsAtUtc == slot.startsAtUtc &&
+                            _selectedSlot?.chairId == slot.chairId;
+                    final label =
+                        '${slot.localStartsAt.substring(11, 16)} (${slot.chairName})';
                     return ChoiceChip(
                       label: Text(label),
                       selected: selected,
@@ -179,11 +184,14 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
             TextField(
               controller: _notesCtrl,
               maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Notes for your barber (optional)'),
+              decoration: const InputDecoration(
+                  labelText: 'Notes for your barber (optional)'),
             ),
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: (_selectedSlot == null || _submitting) ? null : _bookAndPayDeposit,
+              onPressed: (_selectedSlot == null || _submitting)
+                  ? null
+                  : _bookAndPayDeposit,
               child: _submitting
                   ? const CircularProgressIndicator(strokeWidth: 2)
                   : Text(

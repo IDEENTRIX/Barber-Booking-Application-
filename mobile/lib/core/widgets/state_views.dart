@@ -56,11 +56,14 @@ class EmptyStateView extends StatelessWidget {
             children: [
               Icon(icon, size: 48, color: theme.colorScheme.onSurfaceVariant),
               const SizedBox(height: 12),
-              Text(title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+              Text(title,
+                  style: theme.textTheme.titleMedium,
+                  textAlign: TextAlign.center),
               const SizedBox(height: 6),
               Text(
                 message,
-                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
               if (actionLabel != null && onAction != null) ...[
@@ -97,9 +100,12 @@ class ErrorStateView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.error_outline, size: 48, color: theme.colorScheme.error),
+              Icon(Icons.error_outline,
+                  size: 48, color: theme.colorScheme.error),
               const SizedBox(height: 12),
-              Text(message, style: theme.textTheme.bodyMedium, textAlign: TextAlign.center),
+              Text(message,
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center),
               if (onRetry != null) ...[
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
@@ -139,7 +145,8 @@ class SuccessBanner extends StatelessWidget {
             Icon(Icons.check_circle_outline, color: scheme.onPrimaryContainer),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(message, style: TextStyle(color: scheme.onPrimaryContainer)),
+              child: Text(message,
+                  style: TextStyle(color: scheme.onPrimaryContainer)),
             ),
           ],
         ),

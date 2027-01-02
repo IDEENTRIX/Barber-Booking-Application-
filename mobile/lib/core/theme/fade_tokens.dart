@@ -235,7 +235,8 @@ class FadeTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: c.surface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: FadeRadius.sm,
           borderSide: BorderSide(color: c.border),
@@ -276,5 +277,6 @@ class FadeTheme {
 }
 
 extension FadeThemeContext on BuildContext {
-  FadeColors get fade => Theme.of(this).extension<FadeColors>() ?? FadeColors.light;
+  FadeColors get fade =>
+      Theme.of(this).extension<FadeColors>() ?? FadeColors.light;
 }

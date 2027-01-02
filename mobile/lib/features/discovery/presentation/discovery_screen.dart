@@ -126,7 +126,8 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: FadeSpacing.lg),
                 itemCount: specs.length + 1,
-                separatorBuilder: (_, __) => const SizedBox(width: FadeSpacing.sm),
+                separatorBuilder: (_, __) =>
+                    const SizedBox(width: FadeSpacing.sm),
                 itemBuilder: (context, idx) {
                   final isAll = idx == 0;
                   final selected = isAll
@@ -144,7 +145,8 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
                       fontWeight: FontWeight.w600,
                     ),
                     side: BorderSide(color: selected ? c.ink : c.border),
-                    shape: const RoundedRectangleBorder(borderRadius: FadeRadius.sm),
+                    shape: const RoundedRectangleBorder(
+                        borderRadius: FadeRadius.sm),
                     onSelected: (_) {
                       setState(() {
                         _selectedSpecialty = isAll ? null : specs[idx - 1].slug;
@@ -188,7 +190,8 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
                 return RefreshIndicator(
                   onRefresh: () async => _runSearch(),
                   child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: FadeSpacing.lg),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: FadeSpacing.lg),
                     itemCount: shops.length,
                     itemBuilder: (context, idx) {
                       final shop = shops[idx];
@@ -196,13 +199,15 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
                           (shop.services.isEmpty
                               ? null
                               : shop.services
-                                  .reduce((a, b) => a.priceMinor <= b.priceMinor ? a : b)
+                                  .reduce((a, b) =>
+                                      a.priceMinor <= b.priceMinor ? a : b)
                                   .priceMinor);
                       final depositMinor = shop.minDepositMinor ??
                           (shop.services.isEmpty
                               ? null
                               : shop.services
-                                  .reduce((a, b) => a.depositMinor <= b.depositMinor ? a : b)
+                                  .reduce((a, b) =>
+                                      a.depositMinor <= b.depositMinor ? a : b)
                                   .depositMinor);
                       final priceLabel = priceMinor != null
                           ? MoneyFormatter.format(priceMinor, shop.currencyCode)
@@ -210,7 +215,8 @@ class _DiscoveryScreenState extends ConsumerState<DiscoveryScreen> {
                       final depText = depositMinor != null
                           ? '${MoneyFormatter.format(depositMinor, shop.currencyCode)} deposit'
                           : 'Deposit per service';
-                      final policyText = shop.freeCancellationCutoffMinutes == null
+                      final policyText = shop.freeCancellationCutoffMinutes ==
+                              null
                           ? 'Free cancel anytime'
                           : shop.freeCancellationCutoffMinutes == 0
                               ? 'Non-refundable deposit'

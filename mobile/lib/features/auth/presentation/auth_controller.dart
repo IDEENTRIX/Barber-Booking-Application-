@@ -21,7 +21,9 @@ class AuthController extends AsyncNotifier<AppUser?> {
     state = const AsyncLoading();
     final next = await AsyncValue.guard(
       () async {
-        final user = await ref.read(authRepositoryProvider).login(email: email, password: password);
+        final user = await ref
+            .read(authRepositoryProvider)
+            .login(email: email, password: password);
         await ref.read(tokenStorageProvider).markAccountOnDevice();
         return user;
       },

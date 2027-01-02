@@ -8,7 +8,8 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({super.key});
 
   @override
-  ConsumerState<ForgotPasswordScreen> createState() => _ForgotPasswordScreenState();
+  ConsumerState<ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
 }
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
@@ -30,7 +31,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
       _sent = false;
     });
     try {
-      await ref.read(authRepositoryProvider).forgotPassword(_emailCtrl.text.trim());
+      await ref
+          .read(authRepositoryProvider)
+          .forgotPassword(_emailCtrl.text.trim());
       if (!mounted) return;
       setState(() => _sent = true);
     } catch (e) {
@@ -52,16 +55,19 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Enter your email and we will send a reset link if an account exists.'),
+            const Text(
+                'Enter your email and we will send a reset link if an account exists.'),
             const SizedBox(height: 16),
             if (_sent) ...[
               const SuccessBanner(
-                message: 'If an account matches that email, a reset link has been sent.',
+                message:
+                    'If an account matches that email, a reset link has been sent.',
               ),
               const SizedBox(height: 16),
             ],
             if (_error != null) ...[
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              Text(_error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error)),
               const SizedBox(height: 12),
             ],
             TextField(

@@ -56,14 +56,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/welcome', builder: (_, __) => const AuthChoiceScreen()),
       GoRoute(path: '/login', builder: (_, __) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterScreen()),
-      GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordScreen()),
+      GoRoute(
+          path: '/forgot-password',
+          builder: (_, __) => const ForgotPasswordScreen()),
       GoRoute(path: '/account', builder: (_, __) => const AccountScreen()),
       GoRoute(path: '/discover', builder: (_, __) => const DiscoveryScreen()),
       GoRoute(path: '/bookings', builder: (_, __) => const MyBookingsScreen()),
       GoRoute(path: '/payments', builder: (_, __) => const PaymentsScreen()),
       GoRoute(
         path: '/shops/:slug',
-        builder: (_, state) => ShopDetailScreen(slug: state.pathParameters['slug']!),
+        builder: (_, state) =>
+            ShopDetailScreen(slug: state.pathParameters['slug']!),
       ),
       GoRoute(
         path: '/shops/:slug/book',
@@ -75,10 +78,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
-      GoRoute(path: '/barber', builder: (_, __) => const BarberDashboardScreen()),
-      GoRoute(path: '/barber/bookings', builder: (_, __) => const BarberBookingsScreen()),
-      GoRoute(path: '/barber/time-off', builder: (_, __) => const BarberTimeOffScreen()),
-      GoRoute(path: '/barber/settings', builder: (_, __) => const BarberShopSettingsScreen()),
+      GoRoute(
+          path: '/barber', builder: (_, __) => const BarberDashboardScreen()),
+      GoRoute(
+          path: '/barber/bookings',
+          builder: (_, __) => const BarberBookingsScreen()),
+      GoRoute(
+          path: '/barber/time-off',
+          builder: (_, __) => const BarberTimeOffScreen()),
+      GoRoute(
+          path: '/barber/settings',
+          builder: (_, __) => const BarberShopSettingsScreen()),
     ],
   );
 });

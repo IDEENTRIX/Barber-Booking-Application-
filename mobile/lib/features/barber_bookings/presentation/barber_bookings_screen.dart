@@ -10,7 +10,8 @@ class BarberBookingsScreen extends ConsumerStatefulWidget {
   const BarberBookingsScreen({super.key});
 
   @override
-  ConsumerState<BarberBookingsScreen> createState() => _BarberBookingsScreenState();
+  ConsumerState<BarberBookingsScreen> createState() =>
+      _BarberBookingsScreenState();
 }
 
 class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
@@ -36,21 +37,28 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
         title: Text('$label booking?'),
         content: Text('Apply "$label" to ${b.bookingRef} (${b.serviceName})?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(label)),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Back')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(label)),
         ],
       ),
     );
     if (confirmed != true) return;
 
     try {
-      await ref.read(barberRepositoryProvider).performBookingAction(b.bookingRef, action);
+      await ref
+          .read(barberRepositoryProvider)
+          .performBookingAction(b.bookingRef, action);
       if (!mounted) return;
       setState(() => _banner = 'Updated ${b.bookingRef} ($label).');
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -83,14 +91,19 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
               const SizedBox(height: 8),
               TextField(
                 controller: reasonCtrl,
-                decoration: const InputDecoration(labelText: 'Reason (optional)'),
+                decoration:
+                    const InputDecoration(labelText: 'Reason (optional)'),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Move slot')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Back')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Move slot')),
         ],
       ),
     );
@@ -101,14 +114,17 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
             b.bookingRef,
             chairId: int.tryParse(chairCtrl.text.trim()) ?? b.chairId,
             startsAtUtc: startsCtrl.text.trim(),
-            reason: reasonCtrl.text.trim().isEmpty ? null : reasonCtrl.text.trim(),
+            reason:
+                reasonCtrl.text.trim().isEmpty ? null : reasonCtrl.text.trim(),
           );
       if (!mounted) return;
-      setState(() => _banner = 'Rescheduled ${b.bookingRef}; deposit carried over.');
+      setState(
+          () => _banner = 'Rescheduled ${b.bookingRef}; deposit carried over.');
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -119,7 +135,10 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
     final chairCtrl = TextEditingController();
     final serviceCtrl = TextEditingController();
     final startsCtrl = TextEditingController(
-      text: DateTime.now().toUtc().add(const Duration(hours: 2)).toIso8601String(),
+      text: DateTime.now()
+          .toUtc()
+          .add(const Duration(hours: 2))
+          .toIso8601String(),
     );
     final notesCtrl = TextEditingController();
     var smsConsent = false;
@@ -141,13 +160,15 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
                 TextField(
                   controller: phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Phone (optional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Phone (optional)'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'Email (optional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Email (optional)'),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -171,20 +192,26 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: notesCtrl,
-                  decoration: const InputDecoration(labelText: 'Notes (optional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Notes (optional)'),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   value: smsConsent,
-                  onChanged: (v) => setDialogState(() => smsConsent = v ?? false),
+                  onChanged: (v) =>
+                      setDialogState(() => smsConsent = v ?? false),
                   title: const Text('Client consented to SMS reminders'),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Add booking')),
+            TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Add booking')),
           ],
         ),
       ),
@@ -192,22 +219,25 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
     if (submit != true) return;
 
     try {
-      final created = await ref.read(barberRepositoryProvider).createManualBooking(
-            chairId: int.tryParse(chairCtrl.text.trim()) ?? 0,
-            serviceId: int.tryParse(serviceCtrl.text.trim()) ?? 0,
-            startsAtUtc: startsCtrl.text.trim(),
-            clientName: nameCtrl.text.trim(),
-            clientPhone: phoneCtrl.text.trim(),
-            clientEmail: emailCtrl.text.trim(),
-            notes: notesCtrl.text.trim(),
-            smsConsentGiven: smsConsent,
-          );
+      final created =
+          await ref.read(barberRepositoryProvider).createManualBooking(
+                chairId: int.tryParse(chairCtrl.text.trim()) ?? 0,
+                serviceId: int.tryParse(serviceCtrl.text.trim()) ?? 0,
+                startsAtUtc: startsCtrl.text.trim(),
+                clientName: nameCtrl.text.trim(),
+                clientPhone: phoneCtrl.text.trim(),
+                clientEmail: emailCtrl.text.trim(),
+                notes: notesCtrl.text.trim(),
+                smsConsentGiven: smsConsent,
+              );
       if (!mounted) return;
-      setState(() => _banner = 'Manual booking ${created.bookingRef} added (no deposit).');
+      setState(() =>
+          _banner = 'Manual booking ${created.bookingRef} added (no deposit).');
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -216,10 +246,15 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Undo no-show?'),
-        content: Text('Reverse no-show on ${b.bookingRef} and cancel its pending 24h deposit transfer?'),
+        content: Text(
+            'Reverse no-show on ${b.bookingRef} and cancel its pending 24h deposit transfer?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Undo No-Show')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Back')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Undo No-Show')),
         ],
       ),
     );
@@ -232,7 +267,8 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -264,7 +300,8 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
                   return const LoadingStateView(label: 'Loading bookings…');
                 }
                 if (snapshot.hasError) {
-                  return ErrorStateView(message: snapshot.error.toString(), onRetry: _reload);
+                  return ErrorStateView(
+                      message: snapshot.error.toString(), onRetry: _reload);
                 }
                 final items = snapshot.data ?? [];
                 if (items.isEmpty) {
@@ -291,16 +328,20 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('${b.serviceName} · ${b.bookingRef}', style: Theme.of(context).textTheme.titleMedium),
+                              Text('${b.serviceName} · ${b.bookingRef}',
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
                               const SizedBox(height: 4),
                               Text('${b.localStartsAt} (${b.shopTimezone})'),
                               Text(
                                 'Status: ${b.status} (${b.source}) · Deposit: ${MoneyFormatter.format(b.depositMinor, b.currencyCode)} (${b.depositStatus})'
                                 '${b.rescheduleCount > 0 ? ' · Moved ${b.rescheduleCount}x' : ''}',
                               ),
-                              if (b.status == 'no_show' && b.noShowTransferDueAt != null) ...[
+                              if (b.status == 'no_show' &&
+                                  b.noShowTransferDueAt != null) ...[
                                 const SizedBox(height: 4),
-                                Text('Transfer held until: ${b.noShowTransferDueAt}'),
+                                Text(
+                                    'Transfer held until: ${b.noShowTransferDueAt}'),
                               ],
                               if (b.status == 'no_show' && b.canUndoNoShow) ...[
                                 const SizedBox(height: 10),
@@ -317,7 +358,8 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
                                   children: [
                                     if (isBooked)
                                       FilledButton.tonal(
-                                        onPressed: () => _act(b, 'confirm', 'Confirm'),
+                                        onPressed: () =>
+                                            _act(b, 'confirm', 'Confirm'),
                                         child: const Text('Confirm'),
                                       ),
                                     OutlinedButton(
@@ -325,15 +367,18 @@ class _BarberBookingsScreenState extends ConsumerState<BarberBookingsScreen> {
                                       child: const Text('Reschedule'),
                                     ),
                                     FilledButton.tonal(
-                                      onPressed: () => _act(b, 'complete', 'Complete'),
+                                      onPressed: () =>
+                                          _act(b, 'complete', 'Complete'),
                                       child: const Text('Complete'),
                                     ),
                                     OutlinedButton(
-                                      onPressed: () => _act(b, 'no-show', 'No-Show'),
+                                      onPressed: () =>
+                                          _act(b, 'no-show', 'No-Show'),
                                       child: const Text('No-Show'),
                                     ),
                                     TextButton(
-                                      onPressed: () => _act(b, 'cancel', 'Cancel'),
+                                      onPressed: () =>
+                                          _act(b, 'cancel', 'Cancel'),
                                       child: const Text('Cancel'),
                                     ),
                                   ],

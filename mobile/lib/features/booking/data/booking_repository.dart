@@ -70,8 +70,7 @@ class BookingRecord {
         freeCancellationUntilUtc: json['free_cancellation_until'] as String?,
         isWithinFreeCancellation:
             (json['is_within_free_cancellation'] as bool?) ?? true,
-        canClientReschedule:
-            (json['can_client_reschedule'] as bool?) ?? false,
+        canClientReschedule: (json['can_client_reschedule'] as bool?) ?? false,
         rescheduleCount: (json['reschedule_count'] as int?) ?? 0,
         source: (json['source'] as String?) ?? 'online',
         canUndoNoShow: (json['can_undo_no_show'] as bool?) ?? false,
@@ -128,7 +127,9 @@ class BookingRepository {
     try {
       final res = await _api.dio.get<Map<String, dynamic>>('/bookings');
       final list = res.data?['data'] as List<dynamic>? ?? [];
-      return list.map((e) => BookingRecord.fromJson(e as Map<String, dynamic>)).toList();
+      return list
+          .map((e) => BookingRecord.fromJson(e as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       throw ApiClient.mapError(e);
     }
@@ -146,7 +147,8 @@ class BookingRepository {
         data: {
           'chair_id': chairId,
           'starts_at': startsAtUtc,
-          if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+          if (reason != null && reason.trim().isNotEmpty)
+            'reason': reason.trim(),
         },
       );
       return BookingRecord.fromJson(res.data!['data'] as Map<String, dynamic>);
@@ -155,7 +157,8 @@ class BookingRepository {
     }
   }
 
-  Future<BookingRecord> cancelBooking(String bookingRef, {String? reason}) async {
+  Future<BookingRecord> cancelBooking(String bookingRef,
+      {String? reason}) async {
     try {
       final res = await _api.dio.post<Map<String, dynamic>>(
         '/bookings/$bookingRef/cancel',

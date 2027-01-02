@@ -63,7 +63,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       child: Text(
                         authState.error.toString(),
-                        style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                        style: TextStyle(
+                            color:
+                                Theme.of(context).colorScheme.onErrorContainer),
                       ),
                     ),
                   ),
@@ -74,8 +76,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
                   decoration: const InputDecoration(labelText: 'Email'),
-                  validator: (v) =>
-                      (v == null || !v.contains('@')) ? 'Enter a valid email.' : null,
+                  validator: (v) => (v == null || !v.contains('@'))
+                      ? 'Enter a valid email.'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

@@ -38,5 +38,4 @@ jobs:
         run: flutter test
 
       - name: Check formatting
-        continue-on-error: true
-        run: dart format --output=none --set-exit-if-changed .
+        run: dart format --output=none --set-exit-if-changed lib test

@@ -18,11 +18,14 @@ class BarberStripeStatus {
   final String subscriptionPlanType;
   final bool subscriptionActive;
 
-  factory BarberStripeStatus.fromJson(Map<String, dynamic> json) => BarberStripeStatus(
-        onboardingStatus: (json['onboarding_status'] as String?) ?? 'not_started',
+  factory BarberStripeStatus.fromJson(Map<String, dynamic> json) =>
+      BarberStripeStatus(
+        onboardingStatus:
+            (json['onboarding_status'] as String?) ?? 'not_started',
         chargesEnabled: (json['charges_enabled'] as bool?) ?? false,
         payoutsEnabled: (json['payouts_enabled'] as bool?) ?? false,
-        subscriptionPlanType: (json['subscription_plan_type'] as String?) ?? 'none',
+        subscriptionPlanType:
+            (json['subscription_plan_type'] as String?) ?? 'none',
         subscriptionActive: (json['subscription_active'] as bool?) ?? false,
       );
 }
@@ -40,16 +43,21 @@ class BarberRepository {
     try {
       final res = await _api.dio.get<Map<String, dynamic>>(
         '/barber/bookings',
-        queryParameters: {if (status != null && status.isNotEmpty) 'status': status},
+        queryParameters: {
+          if (status != null && status.isNotEmpty) 'status': status
+        },
       );
       final list = res.data?['data'] as List<dynamic>? ?? [];
-      return list.map((e) => BookingRecord.fromJson(e as Map<String, dynamic>)).toList();
+      return list
+          .map((e) => BookingRecord.fromJson(e as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       throw ApiClient.mapError(e);
     }
   }
 
-  Future<BookingRecord> performBookingAction(String bookingRef, String action, {String? reason}) async {
+  Future<BookingRecord> performBookingAction(String bookingRef, String action,
+      {String? reason}) async {
     try {
       final res = await _api.dio.post<Map<String, dynamic>>(
         '/barber/bookings/$bookingRef/$action',
@@ -75,7 +83,8 @@ class BarberRepository {
         data: {
           'chair_id': chairId,
           'starts_at': startsAtUtc,
-          if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+          if (reason != null && reason.trim().isNotEmpty)
+            'reason': reason.trim(),
         },
       );
       return BookingRecord.fromJson(res.data!['data'] as Map<String, dynamic>);
@@ -133,7 +142,8 @@ class BarberRepository {
 
   Future<List<Map<String, dynamic>>> fetchTimeOff() async {
     try {
-      final res = await _api.dio.get<Map<String, dynamic>>('/barber/exceptions');
+      final res =
+          await _api.dio.get<Map<String, dynamic>>('/barber/exceptions');
       final list = res.data?['data'] as List<dynamic>? ?? [];
       return list.cast<Map<String, dynamic>>();
     } catch (e) {
@@ -176,7 +186,8 @@ class BarberRepository {
           'exception_type': exceptionType,
           'starts_at': startsAtUtc,
           'ends_at': endsAtUtc,
-          if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+          if (reason != null && reason.trim().isNotEmpty)
+            'reason': reason.trim(),
         },
       );
       return res.data ?? const {};
@@ -195,7 +206,8 @@ class BarberRepository {
 
   Future<BarberStripeStatus> fetchStripeStatus() async {
     try {
-      final res = await _api.dio.get<Map<String, dynamic>>('/barber/stripe/status');
+      final res =
+          await _api.dio.get<Map<String, dynamic>>('/barber/stripe/status');
       return BarberStripeStatus.fromJson(res.data!);
     } catch (e) {
       throw ApiClient.mapError(e);

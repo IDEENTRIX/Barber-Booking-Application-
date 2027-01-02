@@ -55,12 +55,14 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.error.localizedMessage ?? 'Payment cancelled or failed.'),
+          content:
+              Text(e.error.localizedMessage ?? 'Payment cancelled or failed.'),
         ),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       if (mounted) setState(() => _payingRef = null);
     }
@@ -77,13 +79,18 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(willKeepDeposit ? 'Cancel (deposit kept)?' : 'Cancel booking?'),
+        title: Text(
+            willKeepDeposit ? 'Cancel (deposit kept)?' : 'Cancel booking?'),
         content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Keep')),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: Text(willKeepDeposit ? 'Cancel & forfeit deposit' : 'Cancel booking'),
+            child: Text(willKeepDeposit
+                ? 'Cancel & forfeit deposit'
+                : 'Cancel booking'),
           ),
         ],
       ),
@@ -91,7 +98,9 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     if (ok != true) return;
 
     try {
-      await ref.read(bookingRepositoryProvider).cancelBooking(booking.bookingRef);
+      await ref
+          .read(bookingRepositoryProvider)
+          .cancelBooking(booking.bookingRef);
       if (!mounted) return;
       setState(() => _banner = willKeepDeposit
           ? 'Cancelled ${booking.bookingRef}. Deposit kept per booking policy.'
@@ -99,7 +108,8 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -135,14 +145,19 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
               const SizedBox(height: 8),
               TextField(
                 controller: reasonCtrl,
-                decoration: const InputDecoration(labelText: 'Reason (optional)'),
+                decoration:
+                    const InputDecoration(labelText: 'Reason (optional)'),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Move slot')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Move slot')),
         ],
       ),
     );
@@ -160,11 +175,13 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
             reason: reason.isEmpty ? null : reason,
           );
       if (!mounted) return;
-      setState(() => _banner = 'Rescheduled ${booking.bookingRef}. Deposit carried over.');
+      setState(() =>
+          _banner = 'Rescheduled ${booking.bookingRef}. Deposit carried over.');
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -187,7 +204,8 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                   return const LoadingStateView(label: 'Loading bookings…');
                 }
                 if (snapshot.hasError) {
-                  return ErrorStateView(message: snapshot.error.toString(), onRetry: _reload);
+                  return ErrorStateView(
+                      message: snapshot.error.toString(), onRetry: _reload);
                 }
                 final items = snapshot.data ?? [];
                 if (items.isEmpty) {
@@ -205,7 +223,9 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                     itemCount: items.length,
                     itemBuilder: (context, idx) {
                       final b = items[idx];
-                      final canCancel = b.status == 'pending_payment' || b.status == 'booked' || b.status == 'confirmed';
+                      final canCancel = b.status == 'pending_payment' ||
+                          b.status == 'booked' ||
+                          b.status == 'confirmed';
                       return Card(
                         margin: const EdgeInsets.only(bottom: 12),
                         child: Padding(
@@ -213,7 +233,9 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('${b.serviceName} · ${b.bookingRef}', style: Theme.of(context).textTheme.titleMedium),
+                              Text('${b.serviceName} · ${b.bookingRef}',
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium),
                               const SizedBox(height: 4),
                               Text('${b.localStartsAt} (${b.shopTimezone})'),
                               Text(
@@ -237,9 +259,12 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
-                                    if (b.status == 'pending_payment' && b.depositMinor > 0)
+                                    if (b.status == 'pending_payment' &&
+                                        b.depositMinor > 0)
                                       FilledButton(
-                                        onPressed: _payingRef != null ? null : () => _resumePayment(b),
+                                        onPressed: _payingRef != null
+                                            ? null
+                                            : () => _resumePayment(b),
                                         child: Text(
                                           _payingRef == b.bookingRef
                                               ? 'Opening payment…'
@@ -254,7 +279,8 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                                     OutlinedButton(
                                       onPressed: () => _cancel(b),
                                       child: Text(
-                                        b.isWithinFreeCancellation || b.depositStatus != 'paid'
+                                        b.isWithinFreeCancellation ||
+                                                b.depositStatus != 'paid'
                                             ? 'Cancel booking'
                                             : 'Cancel (deposit kept)',
                                       ),

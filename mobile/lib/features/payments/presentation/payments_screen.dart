@@ -66,7 +66,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   children: [
                     _TotalBox(
                       label: 'Total Paid',
-                      value: MoneyFormatter.format(s.totalPaidMinor, s.currencyCode),
+                      value: MoneyFormatter.format(
+                          s.totalPaidMinor, s.currencyCode),
                     ),
                     _TotalBox(
                       label: 'Held',
@@ -75,7 +76,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                     ),
                     _TotalBox(
                       label: 'Refunded',
-                      value: MoneyFormatter.format(s.totalRefundedMinor, s.currencyCode),
+                      value: MoneyFormatter.format(
+                          s.totalRefundedMinor, s.currencyCode),
                     ),
                     _TotalBox(
                       label: 'Kept',
@@ -102,12 +104,14 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                   const EmptyStateView(
                     icon: Icons.receipt_long_outlined,
                     title: 'No payments yet',
-                    message: 'Deposit receipts and refunds will appear here after booking.',
+                    message:
+                        'Deposit receipts and refunds will appear here after booking.',
                   )
                 else
                   for (final item in payload.items)
                     Container(
-                      padding: const EdgeInsets.symmetric(vertical: FadeSpacing.md),
+                      padding:
+                          const EdgeInsets.symmetric(vertical: FadeSpacing.md),
                       decoration: BoxDecoration(
                         border: Border(bottom: BorderSide(color: c.border)),
                       ),
@@ -128,7 +132,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   '${item.shopName} · ${item.bookingRef}',
-                                  style: TextStyle(fontSize: 12, color: c.inkMuted),
+                                  style: TextStyle(
+                                      fontSize: 12, color: c.inkMuted),
                                 ),
                                 const SizedBox(height: 6),
                                 FadeStatusLabel(
@@ -137,7 +142,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                           item.depositStatus == 'applied'
                                       ? Icons.check_circle_outline
                                       : item.depositStatus == 'kept' ||
-                                              item.depositStatus == 'refund_failed'
+                                              item.depositStatus ==
+                                                  'refund_failed'
                                           ? Icons.error_outline
                                           : Icons.info_outline,
                                   isOpen: item.depositStatus == 'paid' ||
@@ -149,7 +155,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                                   const SizedBox(height: 4),
                                   Text(
                                     item.failureMessage!,
-                                    style: TextStyle(fontSize: 12, color: c.danger),
+                                    style: TextStyle(
+                                        fontSize: 12, color: c.danger),
                                   ),
                                 ],
                               ],
@@ -157,7 +164,8 @@ class _PaymentsScreenState extends ConsumerState<PaymentsScreen> {
                           ),
                           const SizedBox(width: FadeSpacing.md),
                           Text(
-                            MoneyFormatter.format(item.amountMinor, item.currencyCode),
+                            MoneyFormatter.format(
+                                item.amountMinor, item.currencyCode),
                             style: FadeTypography.price(c.ink),
                           ),
                         ],

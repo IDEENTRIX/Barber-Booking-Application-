@@ -13,7 +13,8 @@ class BarberDashboardScreen extends ConsumerStatefulWidget {
   const BarberDashboardScreen({super.key});
 
   @override
-  ConsumerState<BarberDashboardScreen> createState() => _BarberDashboardScreenState();
+  ConsumerState<BarberDashboardScreen> createState() =>
+      _BarberDashboardScreenState();
 }
 
 class _BarberDashboardScreenState extends ConsumerState<BarberDashboardScreen> {
@@ -63,11 +64,14 @@ class _BarberDashboardScreenState extends ConsumerState<BarberDashboardScreen> {
             return const LoadingStateView(label: 'Loading shop summary…');
           }
           if (snapshot.hasError) {
-            return ErrorStateView(message: snapshot.error.toString(), onRetry: _reload);
+            return ErrorStateView(
+                message: snapshot.error.toString(), onRetry: _reload);
           }
 
           final bookings = snapshot.data ?? [];
-          final upcoming = bookings.where((b) => b.status == 'booked' || b.status == 'confirmed').toList();
+          final upcoming = bookings
+              .where((b) => b.status == 'booked' || b.status == 'confirmed')
+              .toList();
           final completedRev = bookings
               .where((b) => b.status == 'completed')
               .fold<int>(0, (sum, b) => sum + b.priceMinor);
@@ -77,7 +81,8 @@ class _BarberDashboardScreenState extends ConsumerState<BarberDashboardScreen> {
           final keptDeposits = bookings
               .where((b) => b.depositStatus == 'kept')
               .fold<int>(0, (sum, b) => sum + b.depositMinor);
-          final currency = bookings.isNotEmpty ? bookings.first.currencyCode : 'USD';
+          final currency =
+              bookings.isNotEmpty ? bookings.first.currencyCode : 'USD';
 
           return RefreshIndicator(
             onRefresh: () async => _reload(),
@@ -89,9 +94,15 @@ class _BarberDashboardScreenState extends ConsumerState<BarberDashboardScreen> {
                   runSpacing: 12,
                   children: [
                     _StatCard(label: 'Upcoming', value: '${upcoming.length}'),
-                    _StatCard(label: 'Completed Revenue', value: MoneyFormatter.format(completedRev, currency)),
-                    _StatCard(label: 'Deposits Held', value: MoneyFormatter.format(heldDeposits, currency)),
-                    _StatCard(label: 'Deposits Kept', value: MoneyFormatter.format(keptDeposits, currency)),
+                    _StatCard(
+                        label: 'Completed Revenue',
+                        value: MoneyFormatter.format(completedRev, currency)),
+                    _StatCard(
+                        label: 'Deposits Held',
+                        value: MoneyFormatter.format(heldDeposits, currency)),
+                    _StatCard(
+                        label: 'Deposits Kept',
+                        value: MoneyFormatter.format(keptDeposits, currency)),
                   ],
                 ),
                 const SizedBox(height: 20),

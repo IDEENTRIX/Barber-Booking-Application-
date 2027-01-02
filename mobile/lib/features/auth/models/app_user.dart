@@ -13,7 +13,8 @@ enum UserRole {
     };
   }
 
-  bool get isBarberSide => this == UserRole.barber || this == UserRole.shopOwner;
+  bool get isBarberSide =>
+      this == UserRole.barber || this == UserRole.shopOwner;
 }
 
 class AppUser {

@@ -8,7 +8,8 @@ class BarberTimeOffScreen extends ConsumerStatefulWidget {
   const BarberTimeOffScreen({super.key});
 
   @override
-  ConsumerState<BarberTimeOffScreen> createState() => _BarberTimeOffScreenState();
+  ConsumerState<BarberTimeOffScreen> createState() =>
+      _BarberTimeOffScreenState();
 }
 
 class _BarberTimeOffScreenState extends ConsumerState<BarberTimeOffScreen> {
@@ -49,7 +50,8 @@ class _BarberTimeOffScreenState extends ConsumerState<BarberTimeOffScreen> {
                   items: const [
                     DropdownMenuItem(value: 'break', child: Text('Break')),
                     DropdownMenuItem(value: 'holiday', child: Text('Holiday')),
-                    DropdownMenuItem(value: 'blocked', child: Text('Blocked Time')),
+                    DropdownMenuItem(
+                        value: 'blocked', child: Text('Blocked Time')),
                   ],
                   onChanged: (v) => setDialogState(() => type = v ?? 'blocked'),
                 ),
@@ -80,14 +82,19 @@ class _BarberTimeOffScreenState extends ConsumerState<BarberTimeOffScreen> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: reasonCtrl,
-                  decoration: const InputDecoration(labelText: 'Reason (optional)'),
+                  decoration:
+                      const InputDecoration(labelText: 'Reason (optional)'),
                 ),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
+            TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel')),
+            FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Save')),
           ],
         ),
       ),
@@ -117,8 +124,12 @@ class _BarberTimeOffScreenState extends ConsumerState<BarberTimeOffScreen> {
               'Saving this time off will NOT cancel existing bookings. Please reschedule or cancel them manually.',
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-              FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save anyway')),
+              TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Cancel')),
+              FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Save anyway')),
             ],
           ),
         );
@@ -139,7 +150,8 @@ class _BarberTimeOffScreenState extends ConsumerState<BarberTimeOffScreen> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -151,7 +163,8 @@ class _BarberTimeOffScreenState extends ConsumerState<BarberTimeOffScreen> {
       _reload();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
@@ -179,14 +192,16 @@ class _BarberTimeOffScreenState extends ConsumerState<BarberTimeOffScreen> {
                   return const LoadingStateView(label: 'Loading time off…');
                 }
                 if (snapshot.hasError) {
-                  return ErrorStateView(message: snapshot.error.toString(), onRetry: _reload);
+                  return ErrorStateView(
+                      message: snapshot.error.toString(), onRetry: _reload);
                 }
                 final items = snapshot.data ?? [];
                 if (items.isEmpty) {
                   return const EmptyStateView(
                     icon: Icons.event_busy_outlined,
                     title: 'No blocked times',
-                    message: 'Add breaks, holidays, or chair blocks to close open slots.',
+                    message:
+                        'Add breaks, holidays, or chair blocks to close open slots.',
                   );
                 }
 
@@ -197,12 +212,15 @@ class _BarberTimeOffScreenState extends ConsumerState<BarberTimeOffScreen> {
                     itemCount: items.length,
                     itemBuilder: (context, i) {
                       final ex = items[i];
-                      final chair = ex['chair_id'] == null ? 'Whole shop' : 'Chair ${ex['chair_id']}';
+                      final chair = ex['chair_id'] == null
+                          ? 'Whole shop'
+                          : 'Chair ${ex['chair_id']}';
                       return Card(
                         margin: const EdgeInsets.only(bottom: 12),
                         child: ListTile(
                           title: Text('${ex['exception_type']} · $chair'),
-                          subtitle: Text('${ex['starts_at']} → ${ex['ends_at']}\n${ex['reason'] ?? ''}'),
+                          subtitle: Text(
+                              '${ex['starts_at']} → ${ex['ends_at']}\n${ex['reason'] ?? ''}'),
                           isThreeLine: true,
                           trailing: IconButton(
                             icon: const Icon(Icons.delete_outline),

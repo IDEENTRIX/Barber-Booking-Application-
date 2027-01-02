@@ -20,13 +20,16 @@ class DiscoveryRepository {
     try {
       final res = await _api.dio.get<Map<String, dynamic>>('/specialties');
       final list = res.data?['data'] as List<dynamic>? ?? [];
-      return list.map((e) => Specialty.fromJson(e as Map<String, dynamic>)).toList();
+      return list
+          .map((e) => Specialty.fromJson(e as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       throw ApiClient.mapError(e);
     }
   }
 
-  Future<List<ShopSummary>> searchShops({String? city, String? specialty}) async {
+  Future<List<ShopSummary>> searchShops(
+      {String? city, String? specialty}) async {
     try {
       final res = await _api.dio.get<Map<String, dynamic>>(
         '/shops',
@@ -36,7 +39,9 @@ class DiscoveryRepository {
         },
       );
       final list = res.data?['data'] as List<dynamic>? ?? [];
-      return list.map((e) => ShopSummary.fromJson(e as Map<String, dynamic>)).toList();
+      return list
+          .map((e) => ShopSummary.fromJson(e as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       throw ApiClient.mapError(e);
     }
@@ -62,7 +67,9 @@ class DiscoveryRepository {
         queryParameters: {'service_id': serviceId, 'date': date},
       );
       final list = res.data?['slots'] as List<dynamic>? ?? [];
-      return list.map((e) => AvailableSlot.fromJson(e as Map<String, dynamic>)).toList();
+      return list
+          .map((e) => AvailableSlot.fromJson(e as Map<String, dynamic>))
+          .toList();
     } catch (e) {
       throw ApiClient.mapError(e);
     }

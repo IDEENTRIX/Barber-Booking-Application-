@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('renders loading, empty, error, and success states', (tester) async {
+  testWidgets('renders loading, empty, error, and success states',
+      (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(body: LoadingStateView(label: 'Fetching slots')),

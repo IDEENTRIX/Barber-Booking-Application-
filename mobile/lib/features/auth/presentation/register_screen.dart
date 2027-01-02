@@ -65,28 +65,32 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     ButtonSegment(value: true, label: Text('Barber / Shop')),
                   ],
                   selected: {_asBarber},
-                  onSelectionChanged: (sel) => setState(() => _asBarber = sel.first),
+                  onSelectionChanged: (sel) =>
+                      setState(() => _asBarber = sel.first),
                 ),
                 const SizedBox(height: 16),
                 if (authState.hasError) ...[
                   Text(
                     authState.error.toString(),
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error),
                   ),
                   const SizedBox(height: 12),
                 ],
                 TextFormField(
                   controller: _nameCtrl,
                   decoration: const InputDecoration(labelText: 'Full name'),
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required.' : null,
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Required.' : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(labelText: 'Email'),
-                  validator: (v) =>
-                      (v == null || !v.contains('@')) ? 'Enter a valid email.' : null,
+                  validator: (v) => (v == null || !v.contains('@'))
+                      ? 'Enter a valid email.'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
@@ -102,8 +106,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     final isE164 = RegExp(r'^\+[1-9]\d{6,14}$').hasMatch(
                       raw.startsWith('+') ? '+$digits' : raw,
                     );
-                    final isUs10 =
-                        !raw.startsWith('+') && digits.length == 10;
+                    final isUs10 = !raw.startsWith('+') && digits.length == 10;
                     final isUs11 = !raw.startsWith('+') &&
                         digits.length == 11 &&
                         digits.startsWith('1');
@@ -118,14 +121,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   controller: _passwordCtrl,
                   obscureText: true,
                   decoration: const InputDecoration(labelText: 'Password'),
-                  validator: (v) =>
-                      (v == null || v.length < 8) ? 'At least 8 characters.' : null,
+                  validator: (v) => (v == null || v.length < 8)
+                      ? 'At least 8 characters.'
+                      : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _confirmCtrl,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Confirm password'),
+                  decoration:
+                      const InputDecoration(labelText: 'Confirm password'),
                   validator: (v) =>
                       v != _passwordCtrl.text ? 'Passwords must match.' : null,
                 ),
@@ -133,7 +138,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('SMS booking reminders'),
-                  subtitle: const Text('You can opt out anytime by replying STOP.'),
+                  subtitle:
+                      const Text('You can opt out anytime by replying STOP.'),
                   value: _smsOptIn,
                   onChanged: (v) => setState(() => _smsOptIn = v),
                 ),
