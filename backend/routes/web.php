@@ -9,6 +9,9 @@ Route::get('/', [ClientWebController::class, 'index'])->name('shops.index');
 Route::get('/shops', [ClientWebController::class, 'index']);
 Route::get('/cities/{city}', [ClientWebController::class, 'city'])->name('shops.city');
 Route::get('/shops/{slug}', [ClientWebController::class, 'showShop'])->name('shops.show');
+Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
+Route::view('/terms', 'legal.terms')->name('legal.terms');
+Route::view('/refund-policy', 'legal.refund')->name('legal.refund');
 
 // Client web authentication
 Route::middleware('guest:web')->group(function (): void {

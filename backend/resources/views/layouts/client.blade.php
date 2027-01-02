@@ -957,6 +957,9 @@
                 <a href="/barber/login">For Barbers</a>
                 <a href="/admin/login">Admin</a>
                 <a href="{{ route('web.login') }}">Client Login</a>
+                <a href="{{ route('legal.privacy') }}">Privacy</a>
+                <a href="{{ route('legal.terms') }}">Terms</a>
+                <a href="{{ route('legal.refund') }}">Refund Policy</a>
             </div>
         </div>
     </footer>
