@@ -6,11 +6,13 @@ on:
     paths:
       - "backend/**"
       - "docker/**"
+      - "scripts/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
       - "backend/**"
       - "docker/**"
+      - "scripts/**"
       - ".github/workflows/backend-ci.yml"
 
 jobs:
@@ -104,3 +106,58 @@ jobs:
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: 6379
         run: php artisan test
+
+      - name: Backup and restore drill (PostgreSQL)
+        env:
+          PGPASSWORD: secret
+          DATABASE_URL: postgresql://postgres:secret@127.0.0.1:5432/barberbook_test
+          DRILL_DATABASE_URL: postgresql://postgres:secret@127.0.0.1:5432/barberbook_drill
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -c "DROP DATABASE IF EXISTS barberbook_drill;"
+          psql -h 127.0.0.1 -U postgres -d postgres -c "CREATE DATABASE barberbook_drill;"
+          psql -h 127.0.0.1 -U postgres -d barberbook_drill -c "CREATE EXTENSION IF NOT EXISTS postgis;"
+          psql -h 127.0.0.1 -U postgres -d barberbook_drill -c "CREATE EXTENSION IF NOT EXISTS btree_gist;"
+          chmod +x ../scripts/backup-db.sh ../scripts/restore-drill.sh
+          ../scripts/backup-db.sh /tmp/pg-backups
+          DUMP=$(ls -t /tmp/pg-backups/*.dump | head -n 1)
+          ../scripts/restore-drill.sh "$DUMP"
+
+      - name: 2-process simultaneous HTTP double-booking race test
+        env:
+          APP_ENV: local
+          DB_CONNECTION: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: barberbook_test
+          DB_USERNAME: postgres
+          DB_PASSWORD: secret
+          CACHE_STORE: redis
+          QUEUE_CONNECTION: sync
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: 6379
+        run: |
+          php artisan migrate:fresh --force
+          php artisan db:seed --class=DemoDataSeeder --force
+          php artisan serve --host=127.0.0.1 --port=8000 > /tmp/serve.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:8000/up > /dev/null; then break; fi
+            sleep 0.5
+          done
+          TOKEN1=$(curl -sf -X POST http://127.0.0.1:8000/api/v1/auth/login -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"email":"client@barberbook.local","password":"DemoPass123!","device_name":"race-1"}' | php -r 'echo json_decode(stream_get_contents(STDIN), true)["token"] ?? "";')
+          TOKEN2=$(curl -sf -X POST http://127.0.0.1:8000/api/v1/auth/login -H 'Content-Type: application/json' -H 'Accept: application/json' -d '{"email":"jordan@barberbook.local","password":"DemoPass123!","device_name":"race-2"}' | php -r 'echo json_decode(stream_get_contents(STDIN), true)["token"] ?? "";')
+          META=$(php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); $shop = App\Models\Shop::firstOrFail(); $chair = $shop->chairs()->where("is_active", true)->firstOrFail(); $svc = $shop->services()->where("is_active", true)->firstOrFail(); $tz = new DateTimeZone($shop->timezone); $start = Carbon\CarbonImmutable::now($tz)->addDays(2)->setTime(11, 0)->utc()->toIso8601ZuluString(); echo json_encode(["shop_id" => $shop->id, "chair_id" => $chair->id, "service_id" => $svc->id, "starts_at" => $start]);')
+          curl -s -o /tmp/r1.json -w "%{http_code}" -X POST http://127.0.0.1:8000/api/v1/bookings -H "Authorization: Bearer $TOKEN1" -H 'Content-Type: application/json' -H 'Accept: application/json' -d "$META" > /tmp/c1.txt &
+          P1=$!
+          curl -s -o /tmp/r2.json -w "%{http_code}" -X POST http://127.0.0.1:8000/api/v1/bookings -H "Authorization: Bearer $TOKEN2" -H 'Content-Type: application/json' -H 'Accept: application/json' -d "$META" > /tmp/c2.txt &
+          P2=$!
+          wait $P1 $P2
+          CODES=$(printf "%s\n%s\n" "$(cat /tmp/c1.txt)" "$(cat /tmp/c2.txt)" | sort | tr '\n' ' ' | xargs)
+          echo "Concurrent booking HTTP codes: $CODES"
+          if [ "$CODES" != "201 409" ]; then
+            echo "r1:"; cat /tmp/r1.json; echo ""
+            echo "r2:"; cat /tmp/r2.json; echo ""
+            echo "server log:"; tail -n 50 /tmp/serve.log
+            exit 1
+          fi

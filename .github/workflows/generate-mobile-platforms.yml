@@ -1,0 +1,52 @@
+name: Generate Mobile Platforms & Format
+
+on:
+  workflow_dispatch:
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate ios and android native projects
+        run: |
+          flutter create . --platforms=ios,android --org com.barberbook --project-name barberbook --no-overwrite
+          # Restore curated app files untouched
+          git checkout -- pubspec.yaml analysis_options.yaml lib test
+
+      - name: Configure Android and iOS basics
+        run: |
+          find android/app/src/main/kotlin -name "MainActivity.kt" -exec sed -i 's/import io.flutter.embedding.android.FlutterActivity/import io.flutter.embedding.android.FlutterFragmentActivity/; s/: FlutterActivity()/: FlutterFragmentActivity()/' {} +
+          sed -i 's/android:label="[^"]*"/android:label="BarberBook"/' android/app/src/main/AndroidManifest.xml
+          if ! grep -q 'android:allowBackup=' android/app/src/main/AndroidManifest.xml; then
+            sed -i 's/<application/<application android:allowBackup="false"/' android/app/src/main/AndroidManifest.xml
+          fi
+          if [ -f ios/Runner/Info.plist ]; then
+            sed -i 's/<string>Barberbook<\/string>/<string>BarberBook<\/string>/g; s/<string>barberbook<\/string>/<string>BarberBook<\/string>/g' ios/Runner/Info.plist
+          fi
+
+      - name: Format Dart code
+        run: dart format lib test
+
+      - name: Package native platforms and formatted Dart
+        run: |
+          tar -czf /tmp/mobile-bundle.tar.gz ios android lib test
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-native-and-formatted
+          path: /tmp/mobile-bundle.tar.gz
+          retention-days: 3
