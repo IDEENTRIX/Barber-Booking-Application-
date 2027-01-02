@@ -209,18 +209,151 @@
         .nav-role-chip {
             display: inline-flex;
             align-items: center;
-            height: 24px;
-            padding: 0 8px;
-            margin-left: 6px;
+            height: 22px;
+            padding: 0 7px;
             font-family: var(--font-mono);
             font-size: 0.62rem;
             font-weight: 600;
             letter-spacing: 0.08em;
             text-transform: uppercase;
-            color: var(--ink-mute);
-            border: 1px solid var(--rule);
-            background: var(--paper-deep);
+            color: var(--fade-ink-muted);
+            border: 1px solid var(--fade-border);
+            background: var(--fade-surface-subtle);
             white-space: nowrap;
+        }
+        /* Profile avatar circle & dropdown menu */
+        .profile-menu {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            margin-left: 6px;
+        }
+        nav.main-nav button.avatar-trigger {
+            width: 42px;
+            height: 42px;
+            min-height: 42px;
+            padding: 0;
+            border-radius: 9999px;
+            background: var(--fade-primary);
+            color: #ffffff;
+            border: 2px solid transparent;
+            font-family: var(--font-sans);
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+        }
+        nav.main-nav button.avatar-trigger:hover,
+        nav.main-nav button.avatar-trigger[aria-expanded="true"] {
+            background: var(--fade-primary);
+            color: #ffffff;
+            border-color: var(--fade-ink);
+            box-shadow: 0 0 0 2px var(--fade-bg), 0 0 0 4px var(--fade-primary);
+        }
+        .profile-dropdown {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            width: 276px;
+            max-width: calc(100vw - 32px);
+            background: var(--fade-surface);
+            border: 1px solid var(--fade-border-strong);
+            border-radius: 4px;
+            box-shadow: 0 12px 28px rgba(20, 33, 43, 0.14);
+            z-index: 120;
+            overflow: hidden;
+        }
+        .profile-dropdown[hidden] { display: none; }
+        .profile-dd-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            background: var(--fade-surface-subtle);
+            border-bottom: 1px solid var(--fade-border);
+        }
+        .profile-dd-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 9999px;
+            background: var(--fade-primary);
+            color: #ffffff;
+            font-size: 0.92rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .profile-dd-meta { min-width: 0; flex: 1; }
+        .profile-dd-name {
+            font-size: 0.94rem;
+            font-weight: 700;
+            color: var(--fade-ink);
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .profile-dd-line {
+            font-size: 0.78rem;
+            color: var(--fade-ink-muted);
+            line-height: 1.35;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .profile-dd-role {
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .profile-dd-links {
+            padding: 6px 0;
+            display: flex;
+            flex-direction: column;
+        }
+        nav.main-nav .profile-dd-links a {
+            height: auto;
+            min-height: 42px;
+            padding: 9px 16px;
+            border: 0;
+            justify-content: flex-start;
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: var(--fade-ink);
+            text-decoration: none;
+        }
+        nav.main-nav .profile-dd-links a:hover {
+            background: var(--fade-surface-subtle);
+            color: var(--fade-primary);
+        }
+        .profile-dd-footer {
+            border-top: 1px solid var(--fade-border);
+            padding: 6px;
+        }
+        nav.main-nav button.profile-dd-logout {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 12px;
+            justify-content: flex-start;
+            border: 0;
+            border-radius: 3px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--fade-danger);
+            background: transparent;
+            cursor: pointer;
+        }
+        nav.main-nav button.profile-dd-logout:hover {
+            background: var(--fade-danger-surface);
+            color: var(--fade-danger);
         }
 
         main { padding: 36px 0 88px; min-height: 74vh; }
@@ -739,27 +872,67 @@
             <nav class="main-nav" aria-label="Main navigation">
                 <a href="{{ route('shops.index') }}" class="{{ request()->routeIs('shops.*') ? 'is-active' : '' }}">Directory</a>
                 @auth('web')
+                    @php
+                        $navUser = auth('web')->user();
+                        $nameParts = preg_split('/\s+/', trim($navUser->name)) ?: [];
+                        $initials = count($nameParts) >= 2
+                            ? strtoupper(mb_substr($nameParts[0], 0, 1).mb_substr($nameParts[count($nameParts) - 1], 0, 1))
+                            : strtoupper(mb_substr(trim($navUser->name), 0, 2));
+                    @endphp
                     <a href="{{ route('web.bookings') }}" class="{{ request()->routeIs('web.bookings*') ? 'is-active' : '' }}">My Bookings</a>
                     <a href="{{ route('web.payments') }}" class="{{ request()->routeIs('web.payments*') ? 'is-active' : '' }}">Payments</a>
-                    <a href="{{ route('web.account') }}" class="{{ request()->routeIs('web.account*') ? 'is-active' : '' }}">Account</a>
-                    @if(auth('web')->user()->role->canAccessBarberDashboard())
-                        <a class="nav-pill" href="/barber">Barber Studio</a>
-                    @endif
-                    @if(auth('web')->user()->isAdmin())
-                        <a class="nav-pill" href="/admin">Admin Dashboard</a>
-                    @endif
-                    <span class="nav-role-chip" title="Signed in as {{ auth('web')->user()->email }}">{{ auth('web')->user()->role->label() }}</span>
-                    <form class="nav-logout-form" method="POST" action="{{ route('web.logout') }}">
-                        @csrf
-                        <button type="submit" class="nav-signout">Sign out</button>
-                    </form>
+                    <button type="button" id="fade-theme-toggle" class="nav-pill" aria-label="Toggle light or dark mode" onclick="(function(b){var r=document.documentElement;var n=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('fade-theme',n);}catch(e){}b.textContent=n==='dark'?'Light':'Dark';})(this)">Dark</button>
+                    <div class="profile-menu" data-profile-menu>
+                        <button
+                            type="button"
+                            class="avatar-trigger"
+                            id="profile-menu-button"
+                            aria-label="Open profile menu for {{ $navUser->name }}"
+                            aria-haspopup="menu"
+                            aria-expanded="false"
+                            aria-controls="profile-menu-panel"
+                            title="{{ $navUser->name }} ({{ $navUser->email }})"
+                        >{{ $initials }}</button>
+                        <div class="profile-dropdown" id="profile-menu-panel" role="menu" aria-labelledby="profile-menu-button" hidden>
+                            <div class="profile-dd-head">
+                                <div class="profile-dd-avatar" aria-hidden="true">{{ $initials }}</div>
+                                <div class="profile-dd-meta">
+                                    <div class="profile-dd-name">{{ $navUser->name }}</div>
+                                    <div class="profile-dd-line">{{ $navUser->email }}</div>
+                                    @if($navUser->phone_e164)
+                                        <div class="profile-dd-line">{{ $navUser->phone_e164 }}</div>
+                                    @endif
+                                    <div class="profile-dd-role">
+                                        <span class="nav-role-chip">{{ $navUser->role->label() }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="profile-dd-links">
+                                <a href="{{ route('web.bookings') }}" role="menuitem">My Bookings</a>
+                                <a href="{{ route('web.payments') }}" role="menuitem">Payments &amp; Deposits</a>
+                                <a href="{{ route('web.account') }}" role="menuitem">Account Settings</a>
+                                @if($navUser->role->canAccessBarberDashboard())
+                                    <a href="/barber" role="menuitem">Barber Studio</a>
+                                @endif
+                                @if($navUser->isAdmin())
+                                    <a href="/admin" role="menuitem">Admin Dashboard</a>
+                                @endif
+                            </div>
+                            <div class="profile-dd-footer">
+                                <form method="POST" action="{{ route('web.logout') }}">
+                                    @csrf
+                                    <button type="submit" class="profile-dd-logout" role="menuitem">Sign out / Log out</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 @else
                     <a href="{{ route('web.login') }}" class="{{ request()->routeIs('web.login') ? 'is-active' : '' }}">Client Login</a>
                     <a class="nav-pill" href="/barber/login">Barber Studio</a>
                     <a href="/admin/login">Admin</a>
                     <a class="nav-solid" href="{{ route('web.register') }}">Join Free</a>
+                    <button type="button" id="fade-theme-toggle" class="nav-pill" aria-label="Toggle light or dark mode" onclick="(function(b){var r=document.documentElement;var n=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('fade-theme',n);}catch(e){}b.textContent=n==='dark'?'Light':'Dark';})(this)">Dark</button>
                 @endauth
-                <button type="button" id="fade-theme-toggle" class="nav-pill" aria-label="Toggle light or dark mode" onclick="(function(b){var r=document.documentElement;var n=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('fade-theme',n);}catch(e){}b.textContent=n==='dark'?'Light':'Dark';})(this)">Dark</button>
             </nav>
         </div>
     </header>
@@ -794,6 +967,33 @@
             var btn = document.getElementById('fade-theme-toggle');
             if (btn) {
                 btn.textContent = document.documentElement.getAttribute('data-theme') === 'dark' ? 'Light' : 'Dark';
+            }
+
+            var menuRoot = document.querySelector('[data-profile-menu]');
+            if (menuRoot) {
+                var trigger = document.getElementById('profile-menu-button');
+                var panel = document.getElementById('profile-menu-panel');
+                if (trigger && panel) {
+                    function setOpen(open) {
+                        panel.hidden = !open;
+                        trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    }
+                    trigger.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        setOpen(panel.hidden);
+                    });
+                    document.addEventListener('click', function (e) {
+                        if (!panel.hidden && !menuRoot.contains(e.target)) {
+                            setOpen(false);
+                        }
+                    });
+                    document.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape' && !panel.hidden) {
+                            setOpen(false);
+                            trigger.focus();
+                        }
+                    });
+                }
             }
         })();
     </script>
