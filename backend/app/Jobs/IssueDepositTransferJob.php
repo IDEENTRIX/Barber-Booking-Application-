@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Services\DepositService;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,6 +25,15 @@ class IssueDepositTransferJob implements ShouldQueue
 
         if ($booking === null) {
             return;
+        }
+
+        if ($this->outcome === 'no_show') {
+            if ($booking->status !== BookingStatus::NoShow) {
+                return;
+            }
+            if ($booking->no_show_transfer_due_at !== null && $booking->no_show_transfer_due_at->gt(now('UTC'))) {
+                return;
+            }
         }
 
         $depositService->initiateTransfer($booking, $this->outcome);

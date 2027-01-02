@@ -22,6 +22,10 @@ class BookingRecord {
     this.isWithinFreeCancellation = true,
     this.canClientReschedule = false,
     this.rescheduleCount = 0,
+    this.source = 'online',
+    this.canUndoNoShow = false,
+    this.noShowTransferDueAt,
+    this.noShowEligibleAt,
   });
 
   final String bookingRef;
@@ -42,6 +46,10 @@ class BookingRecord {
   final bool isWithinFreeCancellation;
   final bool canClientReschedule;
   final int rescheduleCount;
+  final String source;
+  final bool canUndoNoShow;
+  final String? noShowTransferDueAt;
+  final String? noShowEligibleAt;
 
   factory BookingRecord.fromJson(Map<String, dynamic> json) => BookingRecord(
         bookingRef: json['booking_ref'] as String,
@@ -65,6 +73,10 @@ class BookingRecord {
         canClientReschedule:
             (json['can_client_reschedule'] as bool?) ?? false,
         rescheduleCount: (json['reschedule_count'] as int?) ?? 0,
+        source: (json['source'] as String?) ?? 'online',
+        canUndoNoShow: (json['can_undo_no_show'] as bool?) ?? false,
+        noShowTransferDueAt: json['no_show_transfer_due_at'] as String?,
+        noShowEligibleAt: json['no_show_eligible_at'] as String?,
       );
 }
 

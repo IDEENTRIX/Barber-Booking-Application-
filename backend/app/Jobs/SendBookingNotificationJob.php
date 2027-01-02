@@ -73,11 +73,20 @@ class SendBookingNotificationJob implements ShouldQueue
             return;
         }
 
-        if (! $type->requiresActiveBooking() && $booking->status !== BookingStatus::Cancelled) {
-            $log->status = NotificationStatus::SkippedStatusChanged;
-            $log->save();
+        if ($type === NotificationType::BookingCancelledClient || $type === NotificationType::CancelledBookingBarber) {
+            if ($booking->status !== BookingStatus::Cancelled) {
+                $log->status = NotificationStatus::SkippedStatusChanged;
+                $log->save();
 
-            return;
+                return;
+            }
+        } elseif ($type === NotificationType::BookingNoShowClient) {
+            if ($booking->status !== BookingStatus::NoShow) {
+                $log->status = NotificationStatus::SkippedStatusChanged;
+                $log->save();
+
+                return;
+            }
         }
 
         // 2. Skip reminders if the appointment start time has already passed
@@ -96,7 +105,7 @@ class SendBookingNotificationJob implements ShouldQueue
             if ($log->channel === NotificationChannel::Email) {
                 $email = $type->isBarberRecipient()
                     ? $recipient?->email
-                    : ($recipient->email ?? $booking->client_email_snapshot);
+                    : ($recipient !== null ? $recipient->email : $booking->client_email_snapshot);
 
                 if ($email === null || $email === '') {
                     $log->status = NotificationStatus::Failed;
@@ -114,14 +123,21 @@ class SendBookingNotificationJob implements ShouldQueue
                 return;
             }
 
-            // SMS channel: check user opt-in & phone-level opt-out list right before sending
+            // SMS channel: check user opt-in, booking consent, & phone-level opt-out list right before sending
             $phone = $type->isBarberRecipient()
                 ? $recipient?->phone_e164
-                : ($recipient->phone_e164 ?? $booking->client_phone_snapshot);
+                : ($recipient !== null ? ($recipient->phone_e164 ?? $booking->client_phone_snapshot) : $booking->client_phone_snapshot);
 
             if ($phone === null || $phone === '') {
                 $log->status = NotificationStatus::Failed;
                 $log->error_message = 'Missing phone destination.';
+                $log->save();
+
+                return;
+            }
+
+            if (! $type->isBarberRecipient() && ! $booking->sms_consent_given) {
+                $log->status = NotificationStatus::SkippedOptedOut;
                 $log->save();
 
                 return;
@@ -182,6 +198,8 @@ class SendBookingNotificationJob implements ShouldQueue
             NotificationType::Reminder2hClient => "Reminder: {$booking->service_name_snapshot} at {$shop} in 2 hours ({$when}). Ref {$booking->booking_ref}. Reply STOP to opt out.",
             NotificationType::BookingCancelledClient => "Cancelled: {$booking->service_name_snapshot} at {$shop} on {$when}. Ref {$booking->booking_ref}. Reply STOP to opt out.",
             NotificationType::BookingRescheduledClient => "Rescheduled at {$shop}: {$booking->service_name_snapshot} moved to {$when}. Ref {$booking->booking_ref}. Reply STOP to opt out.",
+            NotificationType::BookingNoShowClient => "Marked no-show at {$shop}: {$booking->service_name_snapshot} on {$when}. Any deposit transfer is held 24h for review. Ref {$booking->booking_ref}.",
+            NotificationType::NoShowReversedClient => "Update from {$shop}: your no-show status for {$booking->service_name_snapshot} on {$when} was reversed. Ref {$booking->booking_ref}.",
             NotificationType::NewBookingBarber => "New booking at {$shop}: {$booking->service_name_snapshot} on {$when}. Ref {$booking->booking_ref}.",
             NotificationType::CancelledBookingBarber => "Booking cancelled at {$shop}: {$booking->service_name_snapshot} on {$when}. Ref {$booking->booking_ref}.",
             NotificationType::RescheduledBookingBarber => "Booking rescheduled at {$shop}: {$booking->service_name_snapshot} moved to {$when}. Ref {$booking->booking_ref}.",

@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::job(new ExpireBookingHoldsJob)->everyMinute()->withoutOverlapping();
+Schedule::command('deposits:process-due-transfers')->everyFifteenMinutes()->withoutOverlapping();

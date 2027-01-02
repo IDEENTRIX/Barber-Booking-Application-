@@ -9,6 +9,8 @@ enum NotificationType: string
     case Reminder2hClient = 'reminder_2h_client';
     case BookingCancelledClient = 'booking_cancelled_client';
     case BookingRescheduledClient = 'booking_rescheduled_client';
+    case BookingNoShowClient = 'booking_no_show_client';
+    case NoShowReversedClient = 'no_show_reversed_client';
     case NewBookingBarber = 'new_booking_barber';
     case CancelledBookingBarber = 'cancelled_booking_barber';
     case RescheduledBookingBarber = 'rescheduled_booking_barber';
@@ -25,9 +27,11 @@ enum NotificationType: string
             self::Reminder24hClient,
             self::Reminder2hClient,
             self::BookingRescheduledClient,
+            self::NoShowReversedClient,
             self::NewBookingBarber,
             self::RescheduledBookingBarber => true,
             self::BookingCancelledClient,
+            self::BookingNoShowClient,
             self::CancelledBookingBarber => false,
         };
     }

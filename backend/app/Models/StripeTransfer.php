@@ -20,6 +20,9 @@ use Illuminate\Support\Carbon;
  * @property string $currency_code
  * @property string $reason
  * @property TransferStatus $status
+ * @property Carbon|CarbonImmutable|null $scheduled_for
+ * @property Carbon|CarbonImmutable|null $cancelled_at
+ * @property int|null $cancelled_by_user_id
  * @property string $idempotency_key
  * @property string|null $failure_message
  * @property Carbon|CarbonImmutable|null $created_at
@@ -35,6 +38,9 @@ use Illuminate\Support\Carbon;
     'currency_code',
     'reason',
     'status',
+    'scheduled_for',
+    'cancelled_at',
+    'cancelled_by_user_id',
     'idempotency_key',
     'failure_message',
 ])]
@@ -48,6 +54,8 @@ class StripeTransfer extends Model
         return [
             'amount_minor' => 'integer',
             'status' => TransferStatus::class,
+            'scheduled_for' => 'immutable_datetime',
+            'cancelled_at' => 'immutable_datetime',
         ];
     }
 

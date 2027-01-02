@@ -55,6 +55,11 @@
                                 DEPOSIT <strong style="color: var(--accent);">{{ \App\Support\MoneyFormatter::format($booking->deposit_minor_snapshot, $booking->currency_code) }}</strong>
                                 ({{ str_replace('_', ' ', $booking->deposit_status->value) }})
                             </p>
+                            @if($booking->status->value === 'no_show' && $booking->no_show_transfer_due_at !== null)
+                                <p class="mono" style="margin: 6px 0 0; font-size: 0.72rem; color: var(--accent-deep);">
+                                    No-show review hold: deposit transfer scheduled for {{ $booking->no_show_transfer_due_at->setTimezone($tz)->format('D, M j, Y g:i A') }} ({{ $booking->shop_timezone_snapshot }}).
+                                </p>
+                            @endif
                             @if($canCancel)
                                 <p class="mono" style="margin: 8px 0 0; font-size: 0.7rem; color: {{ $withinFree ? 'var(--forest)' : 'var(--accent-deep)' }};">
                                     @if($booking->cancellation_cutoff_minutes_snapshot === null)

@@ -38,6 +38,10 @@ use Laravel\Cashier\Billable;
  * @property bool $charges_enabled
  * @property bool $payouts_enabled
  * @property int|null $free_cancellation_cutoff_minutes
+ * @property int $buffer_minutes
+ * @property int $min_notice_minutes
+ * @property int $max_advance_days
+ * @property int $no_show_grace_minutes
  * @property SubscriptionPlanType $subscription_plan_type
  * @property bool $is_published
  * @property string|null $stripe_id
@@ -63,6 +67,10 @@ use Laravel\Cashier\Billable;
     'timezone',
     'currency_code',
     'free_cancellation_cutoff_minutes',
+    'buffer_minutes',
+    'min_notice_minutes',
+    'max_advance_days',
+    'no_show_grace_minutes',
     'is_published',
 ])]
 class Shop extends Model
@@ -82,6 +90,10 @@ class Shop extends Model
             'payouts_enabled' => 'boolean',
             'is_published' => 'boolean',
             'free_cancellation_cutoff_minutes' => 'integer',
+            'buffer_minutes' => 'integer',
+            'min_notice_minutes' => 'integer',
+            'max_advance_days' => 'integer',
+            'no_show_grace_minutes' => 'integer',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
         ];

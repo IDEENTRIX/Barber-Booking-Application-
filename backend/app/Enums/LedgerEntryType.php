@@ -8,6 +8,8 @@ enum LedgerEntryType: string
     case ChargeFailed = 'charge_failed';
     case DepositApplied = 'deposit_applied';
     case DepositKept = 'deposit_kept';
+    case NoShowTransferScheduled = 'no_show_transfer_scheduled';
+    case NoShowReversed = 'no_show_reversed';
     case RefundInitiated = 'refund_initiated';
     case RefundSucceeded = 'refund_succeeded';
     case RefundFailed = 'refund_failed';

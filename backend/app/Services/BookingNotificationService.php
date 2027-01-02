@@ -83,6 +83,22 @@ class BookingNotificationService
         );
     }
 
+    public function scheduleBookingNoShow(Booking $booking): void
+    {
+        $booking->loadMissing(['shop.owner', 'chair.barber', 'client']);
+        $now = CarbonImmutable::now('UTC');
+
+        $this->enqueueBothChannels($booking, $booking->client, NotificationType::BookingNoShowClient, $now, $now);
+    }
+
+    public function scheduleNoShowReversed(Booking $booking): void
+    {
+        $booking->loadMissing(['shop.owner', 'chair.barber', 'client']);
+        $now = CarbonImmutable::now('UTC');
+
+        $this->enqueueBothChannels($booking, $booking->client, NotificationType::NoShowReversedClient, $now, $now);
+    }
+
     private function enqueueBothChannels(
         Booking $booking,
         ?User $recipient,
@@ -93,6 +109,20 @@ class BookingNotificationService
         $version = (int) $booking->reschedule_count;
 
         foreach ([NotificationChannel::Email, NotificationChannel::Sms] as $channel) {
+            if (! $type->isBarberRecipient()) {
+                if ($channel === NotificationChannel::Email) {
+                    $email = $recipient !== null ? $recipient->email : $booking->client_email_snapshot;
+                    if ($email === null || trim($email) === '') {
+                        continue;
+                    }
+                } else {
+                    $phone = $recipient !== null ? ($recipient->phone_e164 ?? $booking->client_phone_snapshot) : $booking->client_phone_snapshot;
+                    if (! $booking->sms_consent_given || $phone === null || trim($phone) === '') {
+                        continue;
+                    }
+                }
+            }
+
             $isPastDue = $type->isReminder() && $scheduledFor->lte($now);
             $destination = $this->maskDestination($booking, $recipient, $type, $channel);
 
@@ -135,7 +165,7 @@ class BookingNotificationService
         if ($channel === NotificationChannel::Email) {
             $email = $type->isBarberRecipient()
                 ? $recipient?->email
-                : ($recipient->email ?? $booking->client_email_snapshot);
+                : ($recipient !== null ? $recipient->email : $booking->client_email_snapshot);
 
             if ($email === null || ! str_contains($email, '@')) {
                 return null;
@@ -148,7 +178,7 @@ class BookingNotificationService
 
         $phone = $type->isBarberRecipient()
             ? $recipient?->phone_e164
-            : ($recipient->phone_e164 ?? $booking->client_phone_snapshot);
+            : ($recipient !== null ? ($recipient->phone_e164 ?? $booking->client_phone_snapshot) : $booking->client_phone_snapshot);
 
         if ($phone === null || strlen($phone) < 4) {
             return null;

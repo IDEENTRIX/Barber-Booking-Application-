@@ -67,10 +67,12 @@ Route::prefix('v1')->group(function (): void {
         Route::prefix('barber')->group(function (): void {
             Route::get('/stripe/status', [PaymentController::class, 'barberStripeStatus']);
             Route::get('/bookings', [BarberBookingController::class, 'index']);
+            Route::post('/bookings/manual', [BarberBookingController::class, 'storeManual']);
             Route::get('/bookings/{booking}', [BarberBookingController::class, 'show']);
             Route::post('/bookings/{booking}/confirm', [BarberBookingController::class, 'confirm']);
             Route::post('/bookings/{booking}/complete', [BarberBookingController::class, 'complete']);
             Route::post('/bookings/{booking}/no-show', [BarberBookingController::class, 'noShow']);
+            Route::post('/bookings/{booking}/undo-no-show', [BarberBookingController::class, 'undoNoShow']);
             Route::post('/bookings/{booking}/reschedule', [BarberBookingController::class, 'reschedule']);
             Route::post('/bookings/{booking}/cancel', [BarberBookingController::class, 'cancel']);
             Route::get('/shop', [BarberShopController::class, 'show']);

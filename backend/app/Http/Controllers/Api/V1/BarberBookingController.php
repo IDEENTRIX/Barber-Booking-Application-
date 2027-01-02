@@ -5,19 +5,23 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\BookingStatus;
 use App\Enums\DepositStatus;
 use App\Exceptions\InvalidBookingTransitionException;
+use App\Exceptions\NoShowGracePeriodException;
 use App\Exceptions\SlotUnavailableException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\CancelBookingRequest;
 use App\Http\Requests\Api\V1\RescheduleBookingRequest;
-use App\Http\Resources\Api\V1\BookingResource;
+use App\Http\Requests\Api\V1\StoreManualBookingRequest;
+use App\Http\Resources\Api\V1\BarberBookingResource;
 use App\Jobs\IssueDepositRefundJob;
 use App\Jobs\IssueDepositTransferJob;
 use App\Models\Booking;
 use App\Models\Chair;
+use App\Models\Service;
 use App\Models\User;
 use App\Services\BookingNotificationService;
 use App\Services\BookingService;
 use App\Services\BookingStateMachine;
+use App\Services\DepositService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,7 +39,7 @@ class BarberBookingController extends Controller
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        $query = Booking::query()->orderBy('starts_at');
+        $query = Booking::query()->with(['shop', 'transfers'])->orderBy('starts_at');
 
         if ($user->isShopOwner()) {
             $shop = $user->ownedShop()->first();
@@ -52,32 +56,140 @@ class BarberBookingController extends Controller
             $query->where('status', (string) $request->query('status'));
         }
 
-        return BookingResource::collection($query->paginate(20));
+        return BarberBookingResource::collection($query->paginate(20));
     }
 
-    public function show(Booking $booking): BookingResource
+    public function show(Booking $booking): BarberBookingResource
     {
         Gate::authorize('viewAsBarber', $booking);
 
-        return new BookingResource($booking);
+        $booking->load(['shop', 'transfers']);
+
+        return new BarberBookingResource($booking);
     }
 
-    public function confirm(Request $request, Booking $booking, BookingStateMachine $stateMachine): BookingResource|JsonResponse
+    public function storeManual(
+        StoreManualBookingRequest $request,
+        BookingService $bookingService,
+        BookingNotificationService $notifications,
+    ): JsonResponse {
+        /** @var User $actor */
+        $actor = $request->user();
+        /** @var array<string, mixed> $data */
+        $data = $request->validated();
+
+        /** @var Chair|null $chair */
+        $chair = $actor->isShopOwner()
+            ? $actor->ownedShop?->chairs()->with('shop')->whereKey((int) $data['chair_id'])->first()
+            : $actor->assignedChairs()->with('shop')->whereKey((int) $data['chair_id'])->first();
+
+        if ($chair === null) {
+            return response()->json(['message' => 'Chair not found for this account.'], 403);
+        }
+
+        $shop = $chair->shop;
+        /** @var Service|null $service */
+        $service = $shop->services()->where('is_active', true)->find((int) $data['service_id']);
+        if ($service === null) {
+            return response()->json(['message' => 'Service not found at this shop.'], 404);
+        }
+
+        try {
+            $booking = $bookingService->createManual(
+                $actor,
+                $shop,
+                $chair,
+                $service,
+                CarbonImmutable::parse((string) $data['starts_at'])->utc(),
+                (string) $data['client_name'],
+                isset($data['client_phone']) ? (string) $data['client_phone'] : null,
+                isset($data['client_email']) ? (string) $data['client_email'] : null,
+                isset($data['notes']) ? (string) $data['notes'] : null,
+                (bool) ($data['sms_consent_given'] ?? false),
+            );
+        } catch (SlotUnavailableException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
+
+        $notifications->scheduleBookingConfirmed($booking);
+        $booking->load(['shop', 'transfers']);
+
+        return (new BarberBookingResource($booking))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    public function confirm(Request $request, Booking $booking, BookingStateMachine $stateMachine): BarberBookingResource|JsonResponse
     {
         return $this->transitionBooking($request, $booking, BookingStatus::Confirmed, $stateMachine);
     }
 
-    public function complete(Request $request, Booking $booking, BookingStateMachine $stateMachine): BookingResource|JsonResponse
+    public function complete(Request $request, Booking $booking, BookingStateMachine $stateMachine): BarberBookingResource|JsonResponse
     {
         return $this->transitionBooking($request, $booking, BookingStatus::Completed, $stateMachine);
     }
 
-    public function noShow(Request $request, Booking $booking, BookingStateMachine $stateMachine): BookingResource|JsonResponse
-    {
-        return $this->transitionBooking($request, $booking, BookingStatus::NoShow, $stateMachine);
+    public function noShow(
+        Request $request,
+        Booking $booking,
+        BookingService $bookingService,
+        DepositService $depositService,
+        BookingNotificationService $notifications,
+    ): BarberBookingResource|JsonResponse {
+        Gate::authorize('manageAsBarber', $booking);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $reason = $request->filled('reason') ? (string) $request->input('reason') : null;
+
+        try {
+            $updated = $bookingService->markNoShow($booking, $actor, $reason);
+        } catch (NoShowGracePeriodException|InvalidBookingTransitionException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        if ($updated->deposit_minor_snapshot > 0 && $updated->deposit_status === DepositStatus::Paid) {
+            $depositService->scheduleNoShowTransfer($updated);
+            IssueDepositTransferJob::dispatch($updated->id, 'no_show')
+                ->delay($updated->no_show_transfer_due_at ?? now('UTC')->addHours(24))
+                ->afterCommit();
+        }
+
+        $notifications->scheduleBookingNoShow($updated);
+        $updated->load(['shop', 'transfers']);
+
+        return new BarberBookingResource($updated);
     }
 
-    public function cancel(CancelBookingRequest $request, Booking $booking, BookingStateMachine $stateMachine): BookingResource|JsonResponse
+    public function undoNoShow(
+        Request $request,
+        Booking $booking,
+        BookingService $bookingService,
+        DepositService $depositService,
+        BookingNotificationService $notifications,
+    ): BarberBookingResource|JsonResponse {
+        Gate::authorize('manageAsBarber', $booking);
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $reason = $request->filled('reason') ? (string) $request->input('reason') : null;
+
+        try {
+            $updated = $bookingService->undoNoShow($booking, $actor, $reason);
+        } catch (InvalidBookingTransitionException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        } catch (SlotUnavailableException $e) {
+            return response()->json(['message' => $e->getMessage()], 409);
+        }
+
+        $depositService->recordNoShowReversedLedger($updated, $actor->id, $actor->role->value, $reason);
+        $notifications->scheduleNoShowReversed($updated);
+        $updated->load(['shop', 'transfers']);
+
+        return new BarberBookingResource($updated);
+    }
+
+    public function cancel(CancelBookingRequest $request, Booking $booking, BookingStateMachine $stateMachine): BarberBookingResource|JsonResponse
     {
         return $this->transitionBooking($request, $booking, BookingStatus::Cancelled, $stateMachine, $request->validated('reason'));
     }
@@ -87,7 +199,7 @@ class BarberBookingController extends Controller
         Booking $booking,
         BookingService $bookingService,
         BookingNotificationService $notifications,
-    ): BookingResource|JsonResponse {
+    ): BarberBookingResource|JsonResponse {
         Gate::authorize('manageAsBarber', $booking);
 
         /** @var User $actor */
@@ -114,8 +226,9 @@ class BarberBookingController extends Controller
         }
 
         $notifications->scheduleBookingRescheduled($updated);
+        $updated->load(['shop', 'transfers']);
 
-        return new BookingResource($updated);
+        return new BarberBookingResource($updated);
     }
 
     private function transitionBooking(
@@ -124,7 +237,7 @@ class BarberBookingController extends Controller
         BookingStatus $to,
         BookingStateMachine $stateMachine,
         ?string $reason = null,
-    ): BookingResource|JsonResponse {
+    ): BarberBookingResource|JsonResponse {
         Gate::authorize('manageAsBarber', $booking);
 
         /** @var User $actor */
@@ -152,7 +265,9 @@ class BarberBookingController extends Controller
             app(BookingNotificationService::class)->scheduleBookingCancelled($updated);
         }
 
-        return new BookingResource($updated);
+        $updated->load(['shop', 'transfers']);
+
+        return new BarberBookingResource($updated);
     }
 
     private function queueBarberRefundIfPaid(Booking $booking, bool $wasPaidDeposit): void

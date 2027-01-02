@@ -15,6 +15,10 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
   final _nameCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
   final _cutoffHoursCtrl = TextEditingController();
+  final _bufferMinutesCtrl = TextEditingController(text: '0');
+  final _minNoticeCtrl = TextEditingController(text: '0');
+  final _maxAdvanceDaysCtrl = TextEditingController(text: '60');
+  final _noShowGraceCtrl = TextEditingController(text: '10');
   bool _isPublished = false;
   bool _loading = true;
   bool _saving = false;
@@ -33,6 +37,10 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
     _nameCtrl.dispose();
     _cityCtrl.dispose();
     _cutoffHoursCtrl.dispose();
+    _bufferMinutesCtrl.dispose();
+    _minNoticeCtrl.dispose();
+    _maxAdvanceDaysCtrl.dispose();
+    _noShowGraceCtrl.dispose();
     super.dispose();
   }
 
@@ -50,6 +58,10 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
       _cityCtrl.text = (shop['city'] as String?) ?? '';
       final cutoffMinutes = shop['free_cancellation_cutoff_minutes'] as int?;
       _cutoffHoursCtrl.text = cutoffMinutes == null ? '' : (cutoffMinutes / 60).toString();
+      _bufferMinutesCtrl.text = '${shop['buffer_minutes'] ?? 0}';
+      _minNoticeCtrl.text = '${shop['min_notice_minutes'] ?? 0}';
+      _maxAdvanceDaysCtrl.text = '${shop['max_advance_days'] ?? 60}';
+      _noShowGraceCtrl.text = '${shop['no_show_grace_minutes'] ?? 10}';
       _isPublished = (shop['is_published'] as bool?) ?? false;
       _stripeStatus = stripe;
     } catch (e) {
@@ -74,6 +86,10 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
         'name': _nameCtrl.text.trim(),
         'city': _cityCtrl.text.trim(),
         'free_cancellation_cutoff_minutes': cutoffMinutes,
+        'buffer_minutes': int.tryParse(_bufferMinutesCtrl.text.trim()) ?? 0,
+        'min_notice_minutes': int.tryParse(_minNoticeCtrl.text.trim()) ?? 0,
+        'max_advance_days': int.tryParse(_maxAdvanceDaysCtrl.text.trim()) ?? 60,
+        'no_show_grace_minutes': int.tryParse(_noShowGraceCtrl.text.trim()) ?? 10,
         'is_published': _isPublished,
       });
       if (!mounted) return;
@@ -121,6 +137,40 @@ class _BarberShopSettingsScreenState extends ConsumerState<BarberShopSettingsScr
                       decoration: const InputDecoration(
                         labelText: 'Free cancellation & reschedule cut-off (hours)',
                         helperText: 'Leave blank for free anytime. Enter 0 to keep deposits on client cancel.',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _bufferMinutesCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Clean-up buffer after service (minutes)',
+                        helperText: 'Blocks chair time after each cut. Hidden from clients.',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _minNoticeCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Minimum booking notice (minutes)',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _maxAdvanceDaysCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Advance booking window (days)',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _noShowGraceCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'No-show grace period (minutes)',
+                        helperText: 'Barbers can mark no-show only after this delay.',
                       ),
                     ),
                     const SizedBox(height: 8),

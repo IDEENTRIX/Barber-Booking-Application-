@@ -2,6 +2,7 @@
 
 namespace App\Filament\Barber\Pages;
 
+use App\Models\PlatformAuditLog;
 use App\Models\Shop;
 use App\Models\Specialty;
 use App\Models\User;
@@ -52,6 +53,10 @@ class ShopSettingsPage extends Page implements HasSchemas
                 'currency_code' => (string) config('barberflow.currency', 'USD'),
                 'timezone' => 'America/New_York',
                 'free_cancellation_cutoff_hours' => null,
+                'buffer_minutes' => 0,
+                'min_notice_minutes' => 0,
+                'max_advance_days' => 60,
+                'no_show_grace_minutes' => 10,
                 'is_published' => false,
                 'specialty_ids' => [],
             ]);
@@ -72,6 +77,10 @@ class ShopSettingsPage extends Page implements HasSchemas
             'free_cancellation_cutoff_hours' => $shop->free_cancellation_cutoff_minutes !== null
                 ? round($shop->free_cancellation_cutoff_minutes / 60, 2)
                 : null,
+            'buffer_minutes' => $shop->buffer_minutes,
+            'min_notice_minutes' => $shop->min_notice_minutes,
+            'max_advance_days' => $shop->max_advance_days,
+            'no_show_grace_minutes' => $shop->no_show_grace_minutes,
             'is_published' => $shop->is_published,
             'specialty_ids' => $shop->specialties()->pluck('specialties.id')->all(),
         ]);
@@ -97,6 +106,42 @@ class ShopSettingsPage extends Page implements HasSchemas
                     ->minValue(0)
                     ->maxValue(168)
                     ->nullable(),
+                TextInput::make('buffer_minutes')
+                    ->label('Clean-Up Buffer After Service (minutes)')
+                    ->helperText('Blocks extra time on the chair after each cut. Clients only see the service duration.')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(120)
+                    ->default(0)
+                    ->required(),
+                TextInput::make('min_notice_minutes')
+                    ->label('Minimum Booking Notice (minutes)')
+                    ->helperText('Prevents last-minute online bookings inside this window. Enter 0 for no minimum.')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(10080)
+                    ->default(0)
+                    ->required(),
+                TextInput::make('max_advance_days')
+                    ->label('Advance Booking Window (days)')
+                    ->helperText('How far in the future clients can book online.')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->maxValue(365)
+                    ->default(60)
+                    ->required(),
+                TextInput::make('no_show_grace_minutes')
+                    ->label('No-Show Grace Period (minutes)')
+                    ->helperText('Barbers can mark a booking no-show only after this many minutes past start time.')
+                    ->numeric()
+                    ->integer()
+                    ->minValue(0)
+                    ->maxValue(120)
+                    ->default(10)
+                    ->required(),
                 Select::make('specialty_ids')
                     ->label('Specialties')
                     ->multiple()
@@ -134,8 +179,33 @@ class ShopSettingsPage extends Page implements HasSchemas
             $shop->save();
             $message = 'Shop created';
         } else {
+            $watchedPolicyFields = [
+                'free_cancellation_cutoff_minutes',
+                'buffer_minutes',
+                'min_notice_minutes',
+                'max_advance_days',
+                'no_show_grace_minutes',
+            ];
+            $before = $shop->only($watchedPolicyFields);
             $shop->fill($state);
             $shop->save();
+            $after = $shop->only($watchedPolicyFields);
+
+            if ($before !== $after) {
+                PlatformAuditLog::query()->create([
+                    'admin_user_id' => $user->id,
+                    'action' => 'shop_policy_updated',
+                    'subject_type' => Shop::class,
+                    'subject_id' => $shop->id,
+                    'metadata' => [
+                        'actor_role' => $user->role->value,
+                        'before' => $before,
+                        'after' => $after,
+                    ],
+                    'created_at' => now('UTC')->toImmutable(),
+                ]);
+            }
+
             $message = 'Shop settings saved';
         }
 

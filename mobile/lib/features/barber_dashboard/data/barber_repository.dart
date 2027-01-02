@@ -84,6 +84,53 @@ class BarberRepository {
     }
   }
 
+  Future<BookingRecord> createManualBooking({
+    required int chairId,
+    required int serviceId,
+    required String startsAtUtc,
+    required String clientName,
+    String? clientPhone,
+    String? clientEmail,
+    String? notes,
+    bool smsConsentGiven = false,
+  }) async {
+    try {
+      final res = await _api.dio.post<Map<String, dynamic>>(
+        '/barber/bookings/manual',
+        data: {
+          'chair_id': chairId,
+          'service_id': serviceId,
+          'starts_at': startsAtUtc,
+          'client_name': clientName,
+          if (clientPhone != null && clientPhone.trim().isNotEmpty)
+            'client_phone': clientPhone.trim(),
+          if (clientEmail != null && clientEmail.trim().isNotEmpty)
+            'client_email': clientEmail.trim(),
+          if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+          'sms_consent_given': smsConsentGiven,
+        },
+      );
+      return BookingRecord.fromJson(res.data!['data'] as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
+  Future<BookingRecord> undoNoShow(String bookingRef, {String? reason}) async {
+    try {
+      final res = await _api.dio.post<Map<String, dynamic>>(
+        '/barber/bookings/$bookingRef/undo-no-show',
+        data: {
+          if (reason != null && reason.trim().isNotEmpty)
+            'reason': reason.trim(),
+        },
+      );
+      return BookingRecord.fromJson(res.data!['data'] as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiClient.mapError(e);
+    }
+  }
+
   Future<List<Map<String, dynamic>>> fetchTimeOff() async {
     try {
       final res = await _api.dio.get<Map<String, dynamic>>('/barber/exceptions');

@@ -21,7 +21,7 @@ class BookingStateMachine
         'booked' => ['confirmed', 'completed', 'no_show', 'cancelled'],
         'confirmed' => ['completed', 'no_show', 'cancelled'],
         'completed' => [],
-        'no_show' => [],
+        'no_show' => ['booked', 'confirmed'],
         'cancelled' => [],
     ];
 

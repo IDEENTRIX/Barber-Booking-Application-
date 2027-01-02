@@ -16,6 +16,7 @@ use App\Models\Payment;
 use App\Models\Shop;
 use App\Models\StripeRefund;
 use App\Models\StripeTransfer;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
@@ -252,7 +253,15 @@ class DepositService
         /** @var StripeTransfer|null $existing */
         $existing = StripeTransfer::query()->where('idempotency_key', $idempotencyKey)->first();
         if ($existing !== null) {
-            return $existing;
+            if ($existing->status === TransferStatus::Cancelled) {
+                return $existing;
+            }
+            if ($existing->status === TransferStatus::Succeeded || $existing->stripe_transfer_id !== null) {
+                return $existing;
+            }
+            if ($existing->scheduled_for !== null && $existing->scheduled_for->gt(now('UTC'))) {
+                return $existing;
+            }
         }
 
         $shop = $booking->shop;
@@ -275,6 +284,13 @@ class DepositService
 
         // Handle incomplete barber onboarding safely without losing payout intent
         if ($shop->stripe_account_id === null || ! $shop->payouts_enabled || $shop->stripe_onboarding_status !== StripeOnboardingStatus::Complete) {
+            if ($existing !== null) {
+                $existing->failure_message = 'Awaiting completed Stripe Connect onboarding.';
+                $existing->save();
+
+                return $existing;
+            }
+
             return StripeTransfer::query()->create([
                 'booking_id' => $booking->id,
                 'shop_id' => $shop->id,
@@ -289,7 +305,7 @@ class DepositService
             ]);
         }
 
-        $transfer = StripeTransfer::query()->create([
+        $transfer = $existing ?? StripeTransfer::query()->create([
             'booking_id' => $booking->id,
             'shop_id' => $shop->id,
             'payment_id' => $payment->id,
@@ -300,6 +316,11 @@ class DepositService
             'status' => TransferStatus::Pending,
             'idempotency_key' => $idempotencyKey,
         ]);
+
+        if ($transfer->destination_stripe_account_id === null) {
+            $transfer->destination_stripe_account_id = $shop->stripe_account_id;
+            $transfer->save();
+        }
 
         $this->ledger->record(
             booking: $booking,
@@ -362,6 +383,100 @@ class DepositService
         }
 
         return $transfer;
+    }
+
+    /**
+     * Schedules a 24-hour delayed transfer for a no-show booking so barbers or admins can review/undo first.
+     */
+    public function scheduleNoShowTransfer(Booking $booking): ?StripeTransfer
+    {
+        if ($booking->deposit_minor_snapshot <= 0) {
+            return null;
+        }
+
+        /** @var Payment|null $payment */
+        $payment = Payment::query()
+            ->where('booking_id', $booking->id)
+            ->where('status', PaymentStatus::Succeeded->value)
+            ->latest('id')
+            ->first();
+
+        if ($payment === null) {
+            return null;
+        }
+
+        $dueAt = $booking->no_show_transfer_due_at !== null
+            ? CarbonImmutable::instance($booking->no_show_transfer_due_at)->utc()
+            : now('UTC')->toImmutable()->addHours(24);
+
+        $idempotencyKey = "transfer-booking-{$booking->id}-no_show";
+
+        $transfer = StripeTransfer::query()->firstOrCreate(
+            ['idempotency_key' => $idempotencyKey],
+            [
+                'booking_id' => $booking->id,
+                'shop_id' => $booking->shop_id,
+                'payment_id' => $payment->id,
+                'destination_stripe_account_id' => $booking->shop->stripe_account_id,
+                'amount_minor' => $payment->amount_minor,
+                'currency_code' => $payment->currency_code,
+                'reason' => 'no_show',
+                'status' => TransferStatus::Pending,
+                'scheduled_for' => $dueAt,
+            ],
+        );
+
+        // If previously cancelled by an earlier undo and re-marked no-show, reschedule it cleanly.
+        if ($transfer->status === TransferStatus::Cancelled) {
+            $transfer->status = TransferStatus::Pending;
+            $transfer->scheduled_for = $dueAt;
+            $transfer->cancelled_at = null;
+            $transfer->cancelled_by_user_id = null;
+            $transfer->failure_message = null;
+            $transfer->save();
+        }
+
+        $booking->deposit_status = DepositStatus::Kept;
+        $booking->save();
+
+        $this->ledger->record(
+            booking: $booking,
+            entryType: LedgerEntryType::NoShowTransferScheduled,
+            direction: LedgerDirection::Info,
+            amountMinor: $payment->amount_minor,
+            actorType: 'system',
+            paymentId: $payment->id,
+            idempotencyKey: "ledger-noshow-hold-{$booking->id}-{$dueAt->timestamp}",
+            notes: "No-show deposit transfer held until {$dueAt->toIso8601ZuluString()}",
+        );
+
+        return $transfer;
+    }
+
+    public function recordNoShowReversedLedger(Booking $booking, ?int $actorUserId, string $actorRole, ?string $reason = null): void
+    {
+        if ($booking->deposit_minor_snapshot <= 0) {
+            return;
+        }
+
+        /** @var Payment|null $payment */
+        $payment = Payment::query()
+            ->where('booking_id', $booking->id)
+            ->where('status', PaymentStatus::Succeeded->value)
+            ->latest('id')
+            ->first();
+
+        $this->ledger->record(
+            booking: $booking,
+            entryType: LedgerEntryType::NoShowReversed,
+            direction: LedgerDirection::Info,
+            amountMinor: $payment !== null ? $payment->amount_minor : $booking->deposit_minor_snapshot,
+            actorType: $actorRole,
+            paymentId: $payment?->id,
+            idempotencyKey: 'ledger-noshow-reversed-'.$booking->id.'-'.now('UTC')->timestamp.'-'.uniqid(),
+            notes: $reason ?? 'No-show reversed; pending transfer cancelled and deposit restored to held.',
+            metadata: ['actor_user_id' => $actorUserId],
+        );
     }
 
     /**

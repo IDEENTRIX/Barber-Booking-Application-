@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\StoreShopRequest;
 use App\Http\Requests\Api\V1\UpdateShopRequest;
 use App\Http\Resources\Api\V1\ShopResource;
+use App\Models\PlatformAuditLog;
 use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -91,8 +92,33 @@ class BarberShopController extends Controller
             $data['currency_code'] = strtoupper((string) $data['currency_code']);
         }
 
+        $watchedPolicyFields = [
+            'free_cancellation_cutoff_minutes',
+            'buffer_minutes',
+            'min_notice_minutes',
+            'max_advance_days',
+            'no_show_grace_minutes',
+        ];
+        $before = $shop->only($watchedPolicyFields);
+
         $shop->fill($data);
         $shop->save();
+
+        $after = $shop->only($watchedPolicyFields);
+        if ($before !== $after) {
+            PlatformAuditLog::query()->create([
+                'admin_user_id' => $user->id,
+                'action' => 'shop_policy_updated',
+                'subject_type' => Shop::class,
+                'subject_id' => $shop->id,
+                'metadata' => [
+                    'actor_role' => $user->role->value,
+                    'before' => $before,
+                    'after' => $after,
+                ],
+                'created_at' => now('UTC')->toImmutable(),
+            ]);
+        }
 
         if (is_array($specialtyIds)) {
             $shop->specialties()->sync($specialtyIds);

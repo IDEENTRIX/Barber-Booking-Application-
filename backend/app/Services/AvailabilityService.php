@@ -41,6 +41,8 @@ class AvailabilityService
 
         [$windowStartUtc, $windowEndUtc] = $window;
         $durationMinutes = $service->duration_minutes;
+        $bufferMinutes = max(0, (int) $shop->buffer_minutes);
+        $blockedMinutes = $durationMinutes + $bufferMinutes;
         $stepMinutes = max(5, (int) config('barberflow.slot_step_minutes', 15));
 
         $chairs = $onlyChair !== null
@@ -68,22 +70,27 @@ class AvailabilityService
             ->whereIn('chair_id', $chairIds)
             ->whereIn('status', BookingStatus::activeValues())
             ->where('starts_at', '<', $windowEndUtc)
-            ->where('ends_at', '>', $windowStartUtc)
+            ->where('blocked_ends_at', '>', $windowStartUtc)
             ->get();
 
         $nowUtc = CarbonImmutable::now('UTC');
+        $minStartUtc = $nowUtc->addMinutes(max(0, (int) $shop->min_notice_minutes));
+        $maxAdvanceDays = max(1, (int) ($shop->max_advance_days ?: config('barberflow.max_advance_days', 60)));
+        $maxStartUtc = $nowUtc->addDays($maxAdvanceDays);
         $slots = [];
 
         foreach ($chairs as $chair) {
             $cursor = $windowStartUtc;
 
-            while ($cursor->addMinutes($durationMinutes)->lte($windowEndUtc)) {
+            while ($cursor->addMinutes($blockedMinutes)->lte($windowEndUtc)) {
                 $slotEnd = $cursor->addMinutes($durationMinutes);
+                $blockedEnd = $cursor->addMinutes($blockedMinutes);
 
                 if (
-                    $cursor->gt($nowUtc)
-                    && ! $this->overlapsExceptions($exceptions, $chair->id, $cursor, $slotEnd)
-                    && ! $this->overlapsBookings($activeBookings, $chair->id, $cursor, $slotEnd)
+                    $cursor->gte($minStartUtc)
+                    && $cursor->lte($maxStartUtc)
+                    && ! $this->overlapsExceptions($exceptions, $chair->id, $cursor, $blockedEnd)
+                    && ! $this->overlapsBookings($activeBookings, $chair->id, $cursor, $blockedEnd)
                 ) {
                     $slots[] = [
                         'chair_id' => $chair->id,
@@ -195,7 +202,7 @@ class AvailabilityService
                 continue;
             }
 
-            if ($booking->starts_at->lt($end) && $booking->ends_at->gt($start)) {
+            if ($booking->starts_at->lt($end) && $booking->blocked_ends_at->gt($start)) {
                 return true;
             }
         }

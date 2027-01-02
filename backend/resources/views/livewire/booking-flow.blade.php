@@ -188,6 +188,10 @@
                     @else
                         Free cancellation or reschedule up to <strong class="mono">{{ round($shop->free_cancellation_cutoff_minutes / 60, 1) }} hours</strong> before start. Later client cancellations keep the deposit. Barber cancellations always refund in full.
                     @endif
+                    No-shows may be marked after a {{ $shop->no_show_grace_minutes }}-minute grace period.
+                    @if($shop->min_notice_minutes > 0)
+                        Online bookings require at least {{ $shop->min_notice_minutes }} minutes notice.
+                    @endif
                 </p>
             </div>
 
