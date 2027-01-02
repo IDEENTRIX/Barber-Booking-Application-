@@ -11,4 +11,5 @@ enum PaymentStatus: string
     case Refunded = 'refunded';
     case PartiallyRefunded = 'partially_refunded';
     case Disputed = 'disputed';
+    case DisputeLost = 'dispute_lost';
 }

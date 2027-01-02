@@ -76,6 +76,11 @@
                         </div>
 
                         <div style="display: flex; flex-direction: column; gap: 10px; align-items: flex-end;">
+                            @if($booking->status->value === 'pending_payment' && $booking->deposit_minor_snapshot > 0)
+                                <a class="btn btn-primary" href="{{ route('web.bookings.pay', $booking) }}" style="min-height: 40px; padding: 0 16px;">
+                                    Complete Payment &rarr;
+                                </a>
+                            @endif
                             @if($canCancel)
                                 <form method="POST" action="{{ route('web.bookings.cancel', $booking) }}">
                                     @csrf

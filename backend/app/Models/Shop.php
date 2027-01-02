@@ -117,6 +117,19 @@ class Shop extends Model
         });
     }
 
+    public function canAcceptOnlineBookings(): bool
+    {
+        if (! $this->is_published) {
+            return false;
+        }
+
+        if (! config('barberflow.subscriptions.enforce_active', false)) {
+            return true;
+        }
+
+        return $this->subscribed('default');
+    }
+
     /**
      * @return BelongsTo<User, $this>
      */

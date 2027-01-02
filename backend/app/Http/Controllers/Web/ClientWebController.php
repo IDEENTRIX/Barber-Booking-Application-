@@ -19,12 +19,14 @@ use App\Models\User;
 use App\Services\BookingNotificationService;
 use App\Services\BookingService;
 use App\Services\BookingStateMachine;
+use App\Services\DepositService;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
+use RuntimeException;
 
 class ClientWebController extends Controller
 {
@@ -100,7 +102,7 @@ class ClientWebController extends Controller
         $keptMinor = 0;
 
         foreach ($payments as $payment) {
-            if (in_array($payment->status, [PaymentStatus::Succeeded, PaymentStatus::Refunded, PaymentStatus::Disputed], true)) {
+            if (in_array($payment->status, [PaymentStatus::Succeeded, PaymentStatus::Refunded, PaymentStatus::Disputed, PaymentStatus::DisputeLost], true)) {
                 $totalPaidMinor += $payment->amount_minor;
             }
             if ($payment->status === PaymentStatus::Refunded || ($payment->status === PaymentStatus::Succeeded && $payment->booking->deposit_status === DepositStatus::Refunded)) {
@@ -169,6 +171,38 @@ class ClientWebController extends Controller
         return redirect()
             ->route('web.bookings')
             ->with('status', "Rescheduled {$updated->booking_ref}. Your deposit carried over with no second charge.");
+    }
+
+    public function payBooking(Booking $booking, DepositService $depositService): View|RedirectResponse
+    {
+        Gate::authorize('viewAsClient', $booking);
+
+        if ($booking->status !== BookingStatus::PendingPayment || $booking->deposit_minor_snapshot <= 0) {
+            return redirect()
+                ->route('web.bookings')
+                ->withErrors(['booking' => 'This booking does not have a pending deposit payment.']);
+        }
+
+        $clientSecret = null;
+        $errorMessage = null;
+
+        if (config('services.stripe.secret')) {
+            try {
+                $intent = $depositService->createPaymentIntent($booking);
+                $clientSecret = $intent['client_secret'];
+            } catch (RuntimeException $e) {
+                $errorMessage = $e->getMessage();
+            }
+        } else {
+            $errorMessage = 'Stripe test keys are not configured in this environment yet.';
+        }
+
+        return view('bookings.pay', [
+            'booking' => $booking->loadMissing(['shop', 'chair']),
+            'clientSecret' => $clientSecret,
+            'stripeKey' => (string) config('services.stripe.key', ''),
+            'errorMessage' => $errorMessage,
+        ]);
     }
 
     public function cancelBooking(

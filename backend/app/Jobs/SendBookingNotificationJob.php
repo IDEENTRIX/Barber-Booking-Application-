@@ -25,9 +25,23 @@ class SendBookingNotificationJob implements ShouldQueue
 
     public int $tries = 3;
 
+    /** @var list<int> */
+    public array $backoff = [30, 120, 600];
+
     public function __construct(
         public readonly int $notificationLogId,
     ) {}
+
+    public function failed(Throwable $exception): void
+    {
+        NotificationLog::query()
+            ->whereKey($this->notificationLogId)
+            ->where('status', '!=', NotificationStatus::Sent->value)
+            ->update([
+                'status' => NotificationStatus::Failed->value,
+                'error_message' => substr($exception->getMessage(), 0, 500),
+            ]);
+    }
 
     public function handle(SmsSenderInterface $smsSender): void
     {

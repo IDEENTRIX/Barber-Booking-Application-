@@ -42,7 +42,7 @@ class PaymentController extends Controller
         $items = [];
         foreach ($allPayments as $payment) {
             $booking = $payment->booking;
-            if (in_array($payment->status, [PaymentStatus::Succeeded, PaymentStatus::Refunded, PaymentStatus::Disputed], true)) {
+            if (in_array($payment->status, [PaymentStatus::Succeeded, PaymentStatus::Refunded, PaymentStatus::Disputed, PaymentStatus::DisputeLost], true)) {
                 $totalPaidMinor += $payment->amount_minor;
             }
             if ($payment->status === PaymentStatus::Refunded || ($payment->status === PaymentStatus::Succeeded && $booking->deposit_status === DepositStatus::Refunded)) {

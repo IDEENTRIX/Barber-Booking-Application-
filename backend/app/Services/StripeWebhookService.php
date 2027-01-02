@@ -10,6 +10,7 @@ use App\Enums\RefundStatus;
 use App\Enums\StripeOnboardingStatus;
 use App\Enums\TransferStatus;
 use App\Jobs\IssueDepositRefundJob;
+use App\Jobs\IssueDepositTransferJob;
 use App\Models\Payment;
 use App\Models\Shop;
 use App\Models\StripeRefund;
@@ -290,9 +291,11 @@ class StripeWebhookService
         $transfer->status = $status;
         $transfer->save();
 
-        $entryType = $status === TransferStatus::Succeeded
-            ? LedgerEntryType::TransferSucceeded
-            : LedgerEntryType::TransferFailed;
+        $entryType = match ($status) {
+            TransferStatus::Succeeded => LedgerEntryType::TransferSucceeded,
+            TransferStatus::Reversed => LedgerEntryType::TransferReversed,
+            default => LedgerEntryType::TransferFailed,
+        };
 
         $this->ledger->record(
             booking: $transfer->booking,
@@ -361,11 +364,11 @@ class StripeWebhookService
         $won = ($dispute['status'] ?? '') === 'won';
         $entryType = $won ? LedgerEntryType::DisputeWon : LedgerEntryType::DisputeLost;
 
-        $payment->status = $won ? PaymentStatus::Succeeded : PaymentStatus::Refunded;
+        $payment->status = $won ? PaymentStatus::Succeeded : PaymentStatus::DisputeLost;
         $payment->save();
 
         $booking = $payment->booking;
-        $booking->deposit_status = $won ? DepositStatus::Paid : DepositStatus::Refunded;
+        $booking->deposit_status = $won ? DepositStatus::Paid : DepositStatus::DisputeLost;
         $booking->save();
 
         $this->ledger->record(
@@ -414,6 +417,21 @@ class StripeWebhookService
         }
 
         $shop->save();
+
+        if ($chargesEnabled && $payoutsEnabled) {
+            $pendingTransfers = StripeTransfer::query()
+                ->where('shop_id', $shop->id)
+                ->where('status', TransferStatus::Pending->value)
+                ->where(function ($query): void {
+                    $query->whereNull('scheduled_for')
+                        ->orWhere('scheduled_for', '<=', now('UTC'));
+                })
+                ->get();
+
+            foreach ($pendingTransfers as $transfer) {
+                IssueDepositTransferJob::dispatch($transfer->booking_id, $transfer->reason)->afterCommit();
+            }
+        }
 
         return 'processed';
     }

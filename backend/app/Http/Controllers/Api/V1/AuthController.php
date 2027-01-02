@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\RemoveShopAction;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\DeleteAccountRequest;
@@ -163,6 +164,15 @@ class AuthController extends Controller
             throw ValidationException::withMessages([
                 'current_password' => ['The provided password is incorrect.'],
             ]);
+        }
+
+        if ($user->isShopOwner()) {
+            $ownedShop = $user->ownedShop()->first();
+            if ($ownedShop !== null && app(RemoveShopAction::class)->getFutureActiveBookings($ownedShop)->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'account' => ['Cannot delete a shop owner account while future active bookings exist. Please contact platform admin to safely close the shop and refund deposits first.'],
+                ]);
+            }
         }
 
         if ($user->phone_e164 !== null) {

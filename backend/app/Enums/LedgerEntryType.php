@@ -16,6 +16,7 @@ enum LedgerEntryType: string
     case TransferInitiated = 'transfer_initiated';
     case TransferSucceeded = 'transfer_succeeded';
     case TransferFailed = 'transfer_failed';
+    case TransferReversed = 'transfer_reversed';
     case DisputeOpened = 'dispute_opened';
     case DisputeWon = 'dispute_won';
     case DisputeLost = 'dispute_lost';

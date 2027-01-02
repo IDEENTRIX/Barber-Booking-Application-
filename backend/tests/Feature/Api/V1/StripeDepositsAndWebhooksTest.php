@@ -388,7 +388,7 @@ class StripeDepositsAndWebhooksTest extends TestCase
             'type' => 'charge.dispute.closed',
             'data' => ['object' => ['id' => 'dp_1', 'charge' => 'ch_edge', 'amount' => 1500, 'status' => 'lost']],
         ], ['Stripe-Signature' => 'valid'])->assertOk();
-        $this->assertSame(DepositStatus::Refunded, $booking->fresh()->deposit_status);
+        $this->assertSame(DepositStatus::DisputeLost, $booking->fresh()->deposit_status);
 
         // account.updated marks onboarding complete
         $this->postJson('/api/v1/webhooks/stripe/connect', [

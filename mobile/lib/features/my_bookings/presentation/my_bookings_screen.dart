@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_stripe/flutter_stripe.dart' hide Card;
 
+import '../../../core/config/app_config.dart';
 import '../../../core/format/money_formatter.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../booking/data/booking_repository.dart';
@@ -15,6 +17,7 @@ class MyBookingsScreen extends ConsumerStatefulWidget {
 class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
   late Future<List<BookingRecord>> _bookingsFuture;
   String? _banner;
+  String? _payingRef;
 
   @override
   void initState() {
@@ -26,6 +29,41 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     setState(() {
       _bookingsFuture = ref.read(bookingRepositoryProvider).fetchMyBookings();
     });
+  }
+
+  Future<void> _resumePayment(BookingRecord booking) async {
+    if (_payingRef != null) return;
+    setState(() => _payingRef = booking.bookingRef);
+    try {
+      final clientSecret = await ref
+          .read(bookingRepositoryProvider)
+          .createPaymentIntentClientSecret(booking.bookingRef);
+      await Stripe.instance.initPaymentSheet(
+        paymentSheetParameters: SetupPaymentSheetParameters(
+          merchantDisplayName: AppConfig.merchantDisplayName,
+          paymentIntentClientSecret: clientSecret,
+        ),
+      );
+      await Stripe.instance.presentPaymentSheet();
+      if (!mounted) return;
+      setState(
+        () => _banner =
+            'Payment submitted for ${booking.bookingRef}. Status updates once verified.',
+      );
+      _reload();
+    } on StripeException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.error.localizedMessage ?? 'Payment cancelled or failed.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _payingRef = null);
+    }
   }
 
   Future<void> _cancel(BookingRecord booking) async {
@@ -199,6 +237,15 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
+                                    if (b.status == 'pending_payment' && b.depositMinor > 0)
+                                      FilledButton(
+                                        onPressed: _payingRef != null ? null : () => _resumePayment(b),
+                                        child: Text(
+                                          _payingRef == b.bookingRef
+                                              ? 'Opening payment…'
+                                              : 'Pay ${MoneyFormatter.format(b.depositMinor, b.currencyCode)} deposit',
+                                        ),
+                                      ),
                                     if (b.canClientReschedule)
                                       FilledButton.tonal(
                                         onPressed: () => _reschedule(b),

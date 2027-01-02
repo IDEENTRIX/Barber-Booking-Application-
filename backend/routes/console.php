@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 
 Schedule::job(new ExpireBookingHoldsJob)->everyMinute()->withoutOverlapping();
 Schedule::command('deposits:process-due-transfers')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('stripe:prune-webhook-payloads')->daily()->withoutOverlapping();

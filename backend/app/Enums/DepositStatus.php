@@ -13,4 +13,5 @@ enum DepositStatus: string
     case Refunded = 'refunded';
     case RefundFailed = 'refund_failed';
     case Disputed = 'disputed';
+    case DisputeLost = 'dispute_lost';
 }

@@ -37,6 +37,10 @@ return [
         'whole_shop_minor' => is_numeric(env('BARBERFLOW_SUB_WHOLE_SHOP_MINOR'))
             ? (int) env('BARBERFLOW_SUB_WHOLE_SHOP_MINOR')
             : null,
+        'enforce_active' => filter_var(
+            env('BARBERFLOW_ENFORCE_SUBSCRIPTION', env('APP_ENV') === 'production'),
+            FILTER_VALIDATE_BOOLEAN,
+        ),
     ],
 
     /*
@@ -52,4 +56,16 @@ return [
     |--------------------------------------------------------------------------
     */
     'twilio_enabled' => filter_var(env('TWILIO_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+
+    /*
+    |--------------------------------------------------------------------------
+    | App Store / Google Play Review Accounts (Explicit Env Only)
+    |--------------------------------------------------------------------------
+    */
+    'review_accounts' => [
+        'client_email' => env('REVIEW_CLIENT_EMAIL', 'review-client@barberbook.app'),
+        'client_password' => env('REVIEW_CLIENT_PASSWORD', ''),
+        'barber_email' => env('REVIEW_BARBER_EMAIL', 'review-barber@barberbook.app'),
+        'barber_password' => env('REVIEW_BARBER_PASSWORD', ''),
+    ],
 ];

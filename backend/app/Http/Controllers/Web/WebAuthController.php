@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Web;
 
+use App\Actions\RemoveShopAction;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\SmsOptOut;
@@ -203,6 +204,15 @@ class WebAuthController extends Controller
 
         if (! Hash::check((string) $data['current_password'], $user->password)) {
             return back()->withErrors(['current_password' => 'The provided password is incorrect.']);
+        }
+
+        if ($user->isShopOwner()) {
+            $ownedShop = $user->ownedShop()->first();
+            if ($ownedShop !== null && app(RemoveShopAction::class)->getFutureActiveBookings($ownedShop)->isNotEmpty()) {
+                return back()->withErrors([
+                    'current_password' => 'Cannot delete a shop owner account while future active bookings exist. Please contact platform admin to safely close the shop and refund deposits first.',
+                ]);
+            }
         }
 
         if ($user->phone_e164 !== null) {

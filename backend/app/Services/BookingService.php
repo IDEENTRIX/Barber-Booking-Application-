@@ -38,7 +38,7 @@ class BookingService
         CarbonImmutable $startsAtUtc,
         ?string $notes = null,
     ): Booking {
-        if (! $shop->is_published || ! $chair->is_active || ! $service->is_active) {
+        if (! $shop->canAcceptOnlineBookings() || ! $chair->is_active || ! $service->is_active) {
             throw new SlotUnavailableException('This shop, chair, or service is not currently available.');
         }
 
