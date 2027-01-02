@@ -41,12 +41,16 @@ class TodaysChairsWidget extends TableWidget
                     ]);
             }
         } else {
-            $chairIds = $user->assignedChairs()->pluck('id');
+            $chairs = $user->assignedChairs()->with('shop')->get();
+            $chairIds = $chairs->pluck('id');
+            $firstChair = $chairs->first();
+            $timezone = $firstChair !== null ? $firstChair->shop->timezone : 'UTC';
+            $tz = new DateTimeZone($timezone);
             $query->whereIn('chair_id', $chairIds)
                 ->whereIn('status', BookingStatus::activeValues())
                 ->whereBetween('starts_at', [
-                    Carbon::now('UTC')->startOfDay(),
-                    Carbon::now('UTC')->endOfDay(),
+                    Carbon::now($tz)->startOfDay()->utc(),
+                    Carbon::now($tz)->endOfDay()->utc(),
                 ]);
         }
 
@@ -54,11 +58,18 @@ class TodaysChairsWidget extends TableWidget
             ->query($query->orderBy('chair_id')->orderBy('starts_at'))
             ->columns([
                 TextColumn::make('chair.display_name')->label('Chair'),
+                TextColumn::make('source')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => ucfirst($state))
+                    ->color(fn (string $state): string => $state === 'manual' ? 'warning' : 'gray'),
                 TextColumn::make('starts_at')
                     ->label('Time')
                     ->formatStateUsing(fn (Booking $record): string => $record->starts_at
                         ->setTimezone(new DateTimeZone($record->shop_timezone_snapshot))
-                        ->format('g:i A')),
+                        ->format('g:i A'))
+                    ->description(fn (Booking $record): ?string => $record->buffer_minutes_snapshot > 0
+                        ? 'Blocked until '.$record->blocked_ends_at->setTimezone(new DateTimeZone($record->shop_timezone_snapshot))->format('g:i A')
+                        : null),
                 TextColumn::make('service_name_snapshot')->label('Service'),
                 TextColumn::make('client_name_snapshot')->label('Client'),
                 TextColumn::make('status')->badge(),

@@ -29,7 +29,7 @@ class ScheduleExceptionConflictService
             ->when($chairId !== null, fn ($query) => $query->where('chair_id', $chairId))
             ->whereIn('status', BookingStatus::activeValues())
             ->where('starts_at', '<', $endsAtUtc->utc())
-            ->where('ends_at', '>', $startsAtUtc->utc())
+            ->where('blocked_ends_at', '>', $startsAtUtc->utc())
             ->orderBy('starts_at')
             ->get();
     }

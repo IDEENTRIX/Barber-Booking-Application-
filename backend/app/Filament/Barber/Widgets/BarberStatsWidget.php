@@ -40,8 +40,14 @@ class BarberStatsWidget extends StatsOverviewWidget
             $currency = $shop->currency_code;
             $timezone = $shop->timezone;
         } else {
-            $chairIds = $user->assignedChairs()->pluck('id');
+            $chairs = $user->assignedChairs()->with('shop')->get();
+            $chairIds = $chairs->pluck('id');
             $query->whereIn('chair_id', $chairIds);
+            $firstChair = $chairs->first();
+            if ($firstChair !== null) {
+                $currency = $firstChair->shop->currency_code;
+                $timezone = $firstChair->shop->timezone;
+            }
         }
 
         $tz = new DateTimeZone($timezone);

@@ -30,7 +30,7 @@ class ShopAvailabilitySummaryService
     public function summarize(Shop $shop): array
     {
         $services = $shop->relationLoaded('services')
-            ? $shop->services
+            ? $shop->services->where('is_active', true)->values()
             : $shop->services()->where('is_active', true)->get();
 
         /** @var Service|null $primaryService */
